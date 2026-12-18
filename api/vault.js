@@ -13,7 +13,20 @@ export default async function handler(req,res){
    if(JSON.parse(body).action==='create'&&process.env.ALLOW_SIGNUP!=='yes')return res.status(403).json({})
    sql??=postgres(process.env.DATABASE_URL,{max:1,prepare:false,ssl:'verify-full',idle_timeout:20,connect_timeout:8})
    ready??=database((query,values=[])=>sql.unsafe(query,values)).catch(e=>{ready=null;throw e})
+   if(JSON.parse(body).action==='check'){
+     await ready
+     await sql`select 1`
+     return res.status(200).json({status:'connected'})
+   }
    const result=await app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body}),{DB:await ready})
    res.status(result.status).json(await result.json())
- }catch{res.status(503).json({})}
+ }catch(e){
+   const category = /password authentication|invalid password/i.test(e.message)?'credentials':
+     /tenant or user not found/i.test(e.message)?'pooler':
+     /certificate|self.signed/i.test(e.message)?'certificate':
+     ['ERR_INVALID_URL','ENOTFOUND','ETIMEDOUT','CONNECT_TIMEOUT','28P01','42501','ECONNREFUSED'].includes(e.code)?e.code:
+     e instanceof URIError?'encoding':'setup'
+   console.error('Vault setup failed',category)
+   res.status(503).json({error:category})
+ }
 }
