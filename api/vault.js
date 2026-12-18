@@ -23,7 +23,12 @@ export default async function handler(req,res){
  try{
    const body=typeof req.body==='string'?req.body:JSON.stringify(req.body)
    if(Buffer.byteLength(body)>1500000)return res.status(413).json({})
-   if(JSON.parse(body).action==='create'&&process.env.ALLOW_SIGNUP!=='yes')return res.status(403).json({})
+   const creating=JSON.parse(body).action==='create'
+   if(creating){
+     const bytes=new TextEncoder().encode(req.headers['x-setup']||'')
+     const digest=Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex')
+     if(digest!=='094c54bff7f795568a257d75872bc2ff415dc1c12cbce4d4cb7f9a9816295d05')return res.status(403).json({})
+   }
    sql??=connect(process.env.DATABASE_URL)
    ready??=database((query,values=[])=>sql.unsafe(query,values)).catch(e=>{ready=null;throw e})
    if(JSON.parse(body).action==='check'){
@@ -31,7 +36,15 @@ export default async function handler(req,res){
      await sql`select 1`
      return res.status(200).json({status:'connected'})
    }
-   const result=await app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body}),{DB:await ready})
+   const run=DB=>app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body}),{DB})
+   const db=await ready
+   const result=creating?await sql.begin(async tx=>{
+     await tx`select pg_advisory_xact_lock(8127391)`
+     const rows=await tx`select 1 from broke_student.vaults limit 1`
+     if(rows.length)return Response.json({},{status:409})
+     const scoped=await database((q,v=[])=>tx.unsafe(q,v))
+     return run(scoped)
+   }):await run(db)
    res.status(result.status).json(await result.json())
  }catch(e){
    const category = /password authentication|invalid password/i.test(e.message)?'credentials':
@@ -43,3 +56,4 @@ export default async function handler(req,res){
    res.status(503).json({error:category})
  }
 }
+
