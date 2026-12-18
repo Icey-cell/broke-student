@@ -1,6 +1,16 @@
 import postgres from 'postgres'
 import app from '../dist/server/index.js'
 import {database} from '../database.js'
+function connect(value){
+ const settings={max:1,prepare:false,ssl:'verify-full',idle_timeout:20,connect_timeout:8}
+ const url=value.trim().replace(/^DATABASE_URL\s*=\s*/,'').replace(/^(['"])(.*)\1$/,'$2')
+ const match=url.match(/^postgres(?:ql)?:\/\/(postgres\.[a-z0-9]+):(.+)@([a-z0-9.-]+\.pooler\.supabase\.com):(6543|5432)\/postgres(?:\?.*)?$/i)
+ if(!match)return postgres(url,settings)
+ const [,username,raw,host,port]=match
+ let password=raw
+ try{password=decodeURIComponent(raw)}catch{}
+ return postgres({...settings,username,password,host,port:Number(port),database:'postgres'})
+}
 let sql,ready
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store')
@@ -11,7 +21,7 @@ export default async function handler(req,res){
    const body=typeof req.body==='string'?req.body:JSON.stringify(req.body)
    if(Buffer.byteLength(body)>1500000)return res.status(413).json({})
    if(JSON.parse(body).action==='create'&&process.env.ALLOW_SIGNUP!=='yes')return res.status(403).json({})
-   sql??=postgres(process.env.DATABASE_URL,{max:1,prepare:false,ssl:'verify-full',idle_timeout:20,connect_timeout:8})
+   sql??=connect(process.env.DATABASE_URL)
    ready??=database((query,values=[])=>sql.unsafe(query,values)).catch(e=>{ready=null;throw e})
    if(JSON.parse(body).action==='check'){
      await ready
