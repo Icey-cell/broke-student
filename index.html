@@ -603,6 +603,7 @@ function syncMonth(){
  midnight.setHours(24,0,0,0)
  midnightTimer=setTimeout(syncMonth,Math.max(1,midnight.getTime()-Date.now()))
  const current=currentMonth()
+ checkMonthly()
  if(current===observedMonth)return
  // Keep in-progress edits bound to the month the user opened them in.
  if(box.open||drawer.open)return
@@ -1239,11 +1240,62 @@ function categoryChanged(){
  $('customCat').value=custom&&category.value!=='Other'?category.value:''
 }
 function choose(v){kind=v;document.querySelectorAll('.tabs button').forEach((b,i)=>b.classList.toggle('active',!!i===v));category.innerHTML=categoryOptions(unique([...(v?income:cats),...state.items.filter(z=>z.inc===v).map(z=>z.cat)]));categoryChanged()}
+function nextMonthlyDate(date,day){
+ const [y,m]=date.split('-').map(Number)
+ const end=new Date(y,m+1,0,12).getDate()
+ return iso(new Date(y,m,Math.min(day,end),12))
+}
+function ordinalDay(d){
+ return d+([11,12,13].includes(d)?'th':({1:'st',2:'nd',3:'rd'}[d%10]||'th'))
+}
+function repeatField(x){
+ if(x.goalId||x.pair)return ''
+ const choices=Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'"'+(x.schedule?.day===i+1?' selected':'')+'>Monthly on the '+ordinalDay(i+1)+'</option>').join('')
+ return '<label>Repeat<select id="repeatDay" onchange="repeatHint()"><option value="">Does not repeat</option>'+choices+'</select></label><small id="repeatHint"></small>'
+}
+function nextSchedule(x){
+ const day=Number($('repeatDay')?.value)
+ if(!day)return
+ const date=$('when').value
+ if(x.schedule?.day===day&&date===x.date)return x.schedule
+ return {day,next:nextMonthlyDate(date>today()?date:today(),day)}
+}
+function repeatHint(){
+ const x=box.scheduleSource
+ const schedule=nextSchedule(x)
+ $('repeatHint').textContent=schedule?'Auto-add from '+new Date(schedule.next+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'. Edit the latest entry to change or stop repeats.'+(schedule.day>28?' Short months use the last day.':''):x.schedule?'Save to stop future repeats. Past entries stay unchanged.':''
+}
+// Only the latest occurrence owns the next date, stored with the records in one save.
+function postMonthly(items,date){
+ const due=[]
+ for(let row of items){
+  while(row.schedule&&row.schedule.next<=date){
+   const {day,next}=row.schedule
+   if(!Number.isInteger(day)||day<1||day>31||!/^\d{4}-\d{2}-\d{2}$/.test(next))break
+   delete row.schedule
+   row={...row,date:next,schedule:{day,next:nextMonthlyDate(next,day)}}
+   delete row.pair
+   delete row.repeat
+   due.push(row)
+  }
+ }
+ if(due.length)items.unshift(...due.reverse())
+ return due.length
+}
+function checkMonthly(){
+ if(document.hidden||document.querySelector('dialog[open]')||pending||failed||conflict||selecting||!state?.items)return
+ if(postMonthly(state.items,today()))save()
+}
+window.addEventListener('focus',checkMonthly)
+window.addEventListener('pageshow',checkMonthly)
+document.addEventListener('visibilitychange',checkMonthly)
+document.addEventListener('close',()=>setTimeout(checkMonthly,0),true)
+setInterval(checkMonthly,30000)
 function entry(i){
 let x=state.items[i]||{}
 modal(x.date?'Edit transaction':'Add transaction',`<div class=tabs><button type=button onclick="choose(false)">Expense</button><button type=button onclick="choose(true)">Income</button></div>${x.date?'':'<button type=button class=text onclick="scan()">Scan receipt or payment history</button>'}${amount(x.amount)}
 <label>Category<select id=category onchange="categoryChanged()"></select></label><div id=categorySlot><label id=categoryLabel>Custom category<input id=customCat placeholder="Category name"></label></div><label>Note (optional)<input maxlength=80 id=memo value="${esc(x.note||'')}"></label><label>Date<input type=date id=when required value="${x.date||(today().startsWith(period)?today():period+'-01')}"></label>
-${extra(x)}${x.date?'<button type=button class=text id=del>Delete transaction</button>':''}`,n=>{
+${repeatField(x)}${extra(x)}${x.date?'<button type=button class=text id=del>Delete transaction</button>':''}`,n=>{
 let item={...x,amount:n,inc:kind,date:document.getElementById('when').value,cat:category.value,note:memo.value.trim()}
 Object.assign(item,{wallet:$('wall').value,labels:tags($('tagsInput').value),merchant:$('vendor').value.trim()})
 const custom=$('customCat').value.trim()
@@ -1254,10 +1306,16 @@ else if(item.cat==='Other'&&item.note&&(!x.date||item.note!==x.note)){
 if((x.repeat||x.pair)&&['amount','date','inc','merchant','wallet'].some(k=>item[k]!==x[k])&&(wallet(item)!==wallet(x)||item.amount!==x.amount||item.inc!==x.inc||item.date!==x.date||(item.merchant||'')!==(x.merchant||''))){
 if(!confirm('This edit will remove the match. Continue?'))return
 unlink(x);delete item.pair;delete item.repeat}
+if($('repeatDay')){
+ const schedule=nextSchedule(x)
+ if(schedule)item.schedule=schedule
+ else delete item.schedule
+}
 if(x.date)state.items[i]=item;else {state.items.unshift(item);newRow=item}
 period=item.date.slice(0,7);filter='All';save()})
+if($('repeatDay')){box.scheduleSource=x;$('when').onchange=repeatHint;repeatHint()}
 $('wall').value=x.date?wallet(x):walletFilter||'Cash Wallet';choose(x.inc??(filter==='Income'));if(x.date){category.value=x.cat;categoryChanged();del.onclick=()=>removeTransaction(i)}}
-function removeTransaction(i){const x=state.items[i];if(confirm(x.pair?'Delete and unpair transfer?':'Delete transaction?')){const row=document.querySelector('button.row[onclick="entry('+i+')"]')
+function removeTransaction(i){const x=state.items[i];if(confirm(x.schedule?'Delete this transaction and stop future repeats?':x.pair?'Delete and unpair transfer?':'Delete transaction?')){const row=document.querySelector('button.row[onclick="entry('+i+')"]')
 const ghost=row?.cloneNode(true),rect=row?.getBoundingClientRect()
 unlink(x);state.items.splice(i,1);save()
 if(ghost&&!reduced.matches){
@@ -2160,7 +2218,7 @@ function records(){
  let q=$('query').value.trim().toLowerCase()
  chosen.clear()
  shown=state.items.filter(x=>(q?[x.cat,x.note,wallet(x),x.merchant,x.date,...x.labels||[],x.amount/100].join(' ').toLowerCase().includes(q):x.date.startsWith(period))&&(!walletFilter||wallet(x)===walletFilter)&&(filter==='All'||(x.inc?'Income':'Expense')===filter)).sort((a,b)=>b.date.localeCompare(a.date))
- $('rows').innerHTML=(q?'<small>Search results across all months</small>':'')+(shown.length?`<button class=text onclick="selecting=!selecting;records()">${selecting?'Cancel':'Select'}</button> ${selecting?'<button class=text id=bulk disabled onclick="bulk()">Select rows to edit together</button>':''}`:'<p>No transactions found</p>')+shown.map((x,i)=>`<div class=head>${selecting?`<input type=checkbox aria-label="Select transaction" onchange="toggleRow(${i},this.checked)">`:""}<button class=row data-idx="${state.items.indexOf(x)}" onclick="entry(${state.items.indexOf(x)})"><span>${mobilePrefix(x.cat,x.note)}${esc(x.note||categoryText(x.cat))}<small>${esc([x.note?categoryText(x.cat):"",shortDate(x.date),wallet(x),x.merchant,...x.labels||[],x.pair?'Transfer':'',x.repeat?'Recurring':''].filter(Boolean).join(' · '))}</small></span>${x.inc?'+':'−'}${money(x.amount)}</button></div>`).join('')
+ $('rows').innerHTML=(q?'<small>Search results across all months</small>':'')+(shown.length?`<button class=text onclick="selecting=!selecting;records()">${selecting?'Cancel':'Select'}</button> ${selecting?'<button class=text id=bulk disabled onclick="bulk()">Select rows to edit together</button>':''}`:'<p>No transactions found</p>')+shown.map((x,i)=>`<div class=head>${selecting?`<input type=checkbox aria-label="Select transaction" onchange="toggleRow(${i},this.checked)">`:""}<button class=row data-idx="${state.items.indexOf(x)}" onclick="entry(${state.items.indexOf(x)})"><span>${mobilePrefix(x.cat,x.note)}${esc(x.note||categoryText(x.cat))}<small>${esc([x.note?categoryText(x.cat):"",shortDate(x.date),wallet(x),x.merchant,...x.labels||[],x.pair?'Transfer':'',x.schedule?'↻ Monthly · '+ordinalDay(x.schedule.day):x.repeat?'Recurring':''].filter(Boolean).join(' · '))}</small></span>${x.inc?'+':'−'}${money(x.amount)}</button></div>`).join('')
 }
 function toggleRow(i,v){if(v)chosen.add(shown[i]);else chosen.delete(shown[i]);$('bulk').disabled=!chosen.size;$('bulk').textContent=chosen.size?'Edit selected ('+chosen.size+')':'Select rows to edit together'}
 function bulk(){
@@ -2176,10 +2234,10 @@ function recognize(){
  suggestions=[]
  let rows=state.items
  rows.forEach((x,i)=>{
- if(x.inc||x.pair||x.goalId)return
+ if(x.inc||x.pair||x.goalId||x.schedule)return
  let desc=(x.merchant||x.note||'').trim().toLowerCase()
  rows.forEach((y,j)=>{
- if(y.goalId||y.pair||x.amount!==y.amount)return
+ if(y.goalId||y.schedule||y.pair||x.amount!==y.amount)return
  let gap=(Date.parse(x.date)-Date.parse(y.date))/86400000
  let transfer=y.inc&&wallet(x)!==wallet(y)&&Math.abs(gap)<=3
  let repeat=!y.inc&&desc&&wallet(x)===wallet(y)&&desc===(y.merchant||y.note||'').trim().toLowerCase()&&(gap===7||gap>=27&&gap<=32)&&!(x.repeat&&y.repeat)
@@ -2571,7 +2629,7 @@ async function reconnect(){
   if(account!==a||dirty||pending||failed||panel.open||box.open||remote.revision<=a.rev)return
   const updated={...a,rev:remote.revision,hasRecovery:remote.hasRecovery}
   checkpoint(updated,remote.data,false)
-  account=updated;state=records;render();statusLine()
+  account=updated;state=records;render();statusLine();checkMonthly()
  }catch(e){
   if(e.status===401&&!dirty&&a===account)location.reload()
  }
@@ -2593,7 +2651,7 @@ function changeMode(){
  $('problem').textContent=''
 }
 function enterApp(){
- gateEl.close();$('pass').value='';firstPaint=true;render()
+ gateEl.close();$('pass').value='';firstPaint=true;render();checkMonthly()
  recoveryButton.style.display=account?'flex':'none'
  recoveryButton.querySelector('span').textContent=account?.hasRecovery?'Recovery key':'Set up recovery key'
  resetButton.style.display=account?'flex':'none'

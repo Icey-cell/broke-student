@@ -175,7 +175,7 @@ async function reconnect(){
   if(account!==a||dirty||pending||failed||panel.open||box.open||remote.revision<=a.rev)return
   const updated={...a,rev:remote.revision,hasRecovery:remote.hasRecovery}
   checkpoint(updated,remote.data,false)
-  account=updated;state=records;render();statusLine()
+  account=updated;state=records;render();statusLine();checkMonthly()
  }catch(e){
   if(e.status===401&&!dirty&&a===account)location.reload()
  }
@@ -197,7 +197,7 @@ function changeMode(){
  $('problem').textContent=''
 }
 function enterApp(){
- gateEl.close();$('pass').value='';firstPaint=true;render()
+ gateEl.close();$('pass').value='';firstPaint=true;render();checkMonthly()
  recoveryButton.style.display=account?'flex':'none'
  recoveryButton.querySelector('span').textContent=account?.hasRecovery?'Recovery key':'Set up recovery key'
  resetButton.style.display=account?'flex':'none'
