@@ -279,7 +279,7 @@ function goalForm(i,add=false){
  displayPanel(add?'Add savings':g?'Edit goal':'New goal','<form id=goalFormEl>'+(add?'<b>'+esc(g.name)+'</b>':details)+(add||!g?deposit:'<p>Edit individual contributions in Transactions.'+(g.saved?' Includes '+fmt(g.saved)+' saved before expense tracking.':'')+'</p>')+'<button class=primary>Save</button></form><div class=between><button onclick="goalList()">Back</button>'+(g&&!add?'<button class=negative id=removeGoal>Delete goal</button>':'')+'</div>')
  const picker=$('goalWallet'),custom=$('goalWalletName')
  if(picker){
- picker.value=walletFilter||g?.preferredWallet||'Cash Wallet'
+ picker.value=walletFilter||g?.preferredWallet||'UPI Wallet'
  picker.onchange=()=>{
  $('customWalletLabel').style.display=picker.value?'none':'grid'
  custom.required=!picker.value
