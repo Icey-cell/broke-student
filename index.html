@@ -842,7 +842,7 @@ function spending(rows){
 }
 function forecast(){
  const all=state.items.filter(x=>x.date<=today()&&(!walletFilter||wallet(x)===walletFilter))
- const balance=net(all),expenses=all.filter(x=>!x.inc&&!x.pair).sort((a,b)=>a.date.localeCompare(b.date))
+ const balance=startingTotal(today().slice(0,7))+net(all),expenses=all.filter(x=>!x.inc&&!x.pair).sort((a,b)=>a.date.localeCompare(b.date))
  if(!all.length)return 'Add transactions to start your forecast.'
  if(balance<=0)return 'Your recorded balance is already at or below zero.'
  if(!expenses.length)return 'No spending recorded yet.'
@@ -1273,7 +1273,7 @@ desktop.onchange=()=>jump(document.body.classList.contains('bview')?3:0)
 const icons=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M5 3H19V21H5ZM8 8H16M8 12H16M8 16H13','M3 20V4M3 20H21M6 15L11 9L15 12L21 5','M12 3A9 9 0 1 0 21 12H12ZM15 3V9H21Q20 4 15 3','M3 6H21V20H3ZM3 6L17 2V6M21 11H15V15H21','M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21','M4 19V11H8V19ZM10 19V4H14V19ZM16 19V8H20V19Z','M4 16L16 4M7 4H16V13M4 21H20']
 const icon=i=>`<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[i]}"/></svg>`
 let walletFilter='',shown=[],chosen=new Set(),suggestions=[]
-const wallet=x=>x.wallet||'Cash Wallet',unique=a=>[...new Set(a.filter(Boolean))],wallets=()=>unique(['Cash Wallet',...state.wallets||[],...state.items.map(wallet)]),options=a=>a.map(c=>'<option>'+esc(c)+'</option>').join(''),tags=s=>unique(s.split(',').map(t=>t.trim()))
+const wallet=x=>x.wallet||'Cash Wallet',unique=a=>[...new Set(a.filter(Boolean))],wallets=()=>unique(['Cash Wallet',...state.wallets||[],...(state.startingBalances||[]).map(wallet),...state.items.map(wallet)]),options=a=>a.map(c=>'<option>'+esc(c)+'</option>').join(''),tags=s=>unique(s.split(',').map(t=>t.trim()))
 const budgets=()=>[...(state.limits[period]?[{name:'Monthly budget',amount:state.limits[period],legacy:true}]:[]),...(state.plans||[]).filter(b=>b.month===period)]
 const catsAll=()=>unique([...cats,...income,...state.items.map(x=>x.cat)])
 const net=a=>a.reduce((s,x)=>s+(x.inc?1:-1)*x.amount,0)
@@ -1310,6 +1310,7 @@ function setupMenu(side){
    <div class="menuGroup">
     <label id="currencySlot">${menuIcon('currency')}Currency</label>
     <label id="motionSlot">${menuIcon('motion')}Motion</label>
+    <button id="startingBalance" onclick="startingEditor()">${icon(4)}Starting balance${chevron}</button>
     <button onclick="customize()">${menuIcon('grid')}Arrange Home${chevron}</button>
    </div>
    <div class="menuTitle">Account<span id="profileName"></span></div>
@@ -1363,15 +1364,62 @@ function jump(i){
  else $('records').scrollIntoView({block:'start'})
  if($('overview'))animateVisible()
 }
+// One amount per wallet, held separately from transactions and cash flow.
+function startingTotal(month){
+ return (state.startingBalances||[]).reduce((total,b)=>
+  b.month<=month&&(!walletFilter||walletFilter===b.wallet)?total+b.amount:total,0)
+}
+function setStartingBalance(name,month,cents){
+ const entries=(state.startingBalances||[]).filter(b=>b.wallet!==name)
+ if(cents)entries.push({wallet:name,month,amount:cents})
+ state.startingBalances=entries
+}
+function startingFields(optional){
+ return `<label>Starting balance (${esc(state.currency)})${optional?' · Optional':''}<input id=startValue type=number inputmode=decimal min=0 max=999999999 step=.01 placeholder="0.00" ${optional?'':'required'}></label>
+ <label id=startDateLabel>Start month<input id=startMonth type=month value="${period}" max="${today().slice(0,7)}" required pattern="[0-9]{4}-(0[1-9]|1[0-2])" placeholder="YYYY-MM"></label>
+ <p>Enter what you had before your first transaction in this wallet. It carries forward without counting as income. Leave out any allowance you record separately.</p>`
+}
+function startingEditor(){
+ box.innerHTML=`<form><h2>Starting balance<button type=button aria-label="Close" onclick="box.close()">×</button></h2>
+ <label>Wallet<select id=startWallet>${options(wallets())}</select></label>
+ ${startingFields(false)}
+ <button class=primary>Save</button></form>`
+ const picker=$('startWallet'),field=$('startValue'),month=$('startMonth')
+ picker.value=walletFilter||'Cash Wallet'
+ function loadStart(){
+  const name=picker.value
+  const entry=state.startingBalances?.find(b=>b.wallet===name)
+  const first=state.items.reduce((m,x)=>wallet(x)===name&&x.date.slice(0,7)<m?x.date.slice(0,7):m,today().slice(0,7))
+  field.value=entry?entry.amount/100:0
+  month.max=first
+  month.value=entry?.month||([period,first].sort()[0])
+  month.setCustomValidity('')
+ }
+ picker.onchange=loadStart
+ month.oninput=()=>month.setCustomValidity('')
+ loadStart()
+ box.querySelector('form').onsubmit=e=>{
+  e.preventDefault()
+  if(month.value>month.max){
+   month.setCustomValidity('Choose the month of your first transaction or earlier.')
+   month.reportValidity();return
+  }
+  setStartingBalance(picker.value,month.value,Math.round(Number(field.value)*100))
+  save()
+ }
+ box.showModal();field.focus();field.select()
+}
 function addWallet(){
- box.innerHTML='<form><h2>Add wallet<button type=button aria-label="Close" onclick="box.close()">×</button></h2><label>Wallet or account name<input required id=walletName></label><button class=primary>Add wallet</button></form>'
+ box.innerHTML='<form><h2>Add wallet<button type=button aria-label="Close" onclick="box.close()">×</button></h2><label>Wallet or account name<input required id=walletName></label>'+startingFields(true)+'<button class=primary>Add wallet</button></form>'
  const field=$('walletName')
  field.oninput=()=>field.setCustomValidity('')
  box.querySelector('form').onsubmit=e=>{
  e.preventDefault()
  const name=field.value.trim()
  if(!name||wallets().includes(name)){field.setCustomValidity(name?'This wallet already exists':'Enter a name');field.reportValidity();return}
- ;(state.wallets??=[]).push(name);save()}
+ ;(state.wallets??=[]).push(name)
+ if($('startValue').valueAsNumber>0)setStartingBalance(name,$('startMonth').value,Math.round($('startValue').valueAsNumber*100))
+ save()}
  box.showModal();field.focus()
 }
 function plan(i){
@@ -1394,7 +1442,7 @@ function graph(a,type){
  for(let x of a){if(x.prior)continue;let d=+x.date.slice(-2)-1;if(x.inc)values[d]+=x.amount;else neg[d]+=x.amount}
  let max=Math.max(1,...values,...neg),html=''
  if(type===0){
- let start=net(a.filter(x=>x.date.slice(0,7)<period))
+ let start=startingTotal(period)+net(a.filter(x=>x.date.slice(0,7)<period))
  let points=[start];if(period===today().slice(0,7))values.length=now().getDate()
  values.forEach((v,i)=>points.push(points.at(-1)+v-neg[i]))
  let lo=Math.min(...points),hi=Math.max(...points)
@@ -2095,8 +2143,8 @@ function dashboard(){
  let parts=unique(out.map(x=>x.cat)).map((c,i)=>({c,n:sum(out.filter(x=>x.cat===c)),color:i?colors[i%colors.length]:'#F75C5C'})),end=0
  let donut=()=>pieChart(parts,sum(out))
  main.innerHTML=shortcuts()+'<div id=overview class=grid>'+['Total balance','Cash flow','Expenses','Income'].map((title,i)=>{
- let a=[history,flow,out,ins][i],n=[net(history),net(flow),sum(out),sum(ins)][i]
- return `<section><div class=head><span>${title}<small>${month.textContent}</small></span><button class=plain onclick="detail(${i})">More ›</button></div><div class=total data-amount="${n}">${money(n)}</div>${a.length?(i===2?donut():graph(i===0?history.filter(x=>x.date.startsWith(period)).concat(history.filter(x=>!x.date.startsWith(period)).map(x=>({...x,prior:true}))):a,i))+(i===1?'<div class=legend><i style="background:var(--green)"></i>Income '+money(sum(ins))+' <i style="background:var(--red)"></i>Expenses '+money(sum(out))+'</div>':''):'<div class=empty>'+icon([4,6,3,7][i])+['Add a transaction to track your balance','No cash flow this month','No expenses this month','No income this month'][i]+'</div>'}</section>`
+ let a=[history,flow,out,ins][i],n=[startingTotal(period)+net(history),net(flow),sum(out),sum(ins)][i]
+ return `<section><div class=head><span>${title}<small>${month.textContent}</small></span><button class=plain onclick="detail(${i})">More ›</button></div><div class=total data-amount="${n}">${money(n)}</div>${(a.length||i===0&&startingTotal(period))?(i===2?donut():graph(i===0?history.filter(x=>x.date.startsWith(period)).concat(history.filter(x=>!x.date.startsWith(period)).map(x=>({...x,prior:true}))):a,i))+(i===1?'<div class=legend><i style="background:var(--green)"></i>Income '+money(sum(ins))+' <i style="background:var(--red)"></i>Expenses '+money(sum(out))+'</div>':''):'<div class=empty>'+icon([4,6,3,7][i])+['Add a transaction to track your balance','No cash flow this month','No expenses this month','No income this month'][i]+'</div>'}</section>`
  }).join('')+'</div><button id="activityCompare" onclick="compareMonths()" aria-haspopup="dialog">'+icon(2)+'Compare months<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></button><section id=records><h2>Transactions<select id=pick>'+options(['All','Expense','Income'])+'</select></h2><div id=matches></div><div id=rows></div></section>'
  interactions(history,flow,ins,parts,sum(out));applyHome();$('pick').value=filter;$('pick').onchange=e=>{filter=e.target.value;records()};records();recognize();if(document.body.classList.contains('bview'))budgetView()
 }
@@ -2177,7 +2225,7 @@ function tracking(el,move,off){
 }
 function trackPlot(svg,a,type){
  const days=new Date(+period.slice(0,4),+period.slice(5),0).getDate()
- let start=0,plus=Array(days).fill(0),minus=plus.slice()
+ let start=type===0?startingTotal(period):0,plus=Array(days).fill(0),minus=plus.slice()
  for(const x of a){
  if(x.date.slice(0,7)<period){start+=x.inc?x.amount:-x.amount;continue}
  ;(x.inc?plus:minus)[Number(x.date.slice(-2))-1]+=x.amount

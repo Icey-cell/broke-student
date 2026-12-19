@@ -44,7 +44,7 @@ function spending(rows){
 }
 function forecast(){
  const all=state.items.filter(x=>x.date<=today()&&(!walletFilter||wallet(x)===walletFilter))
- const balance=net(all),expenses=all.filter(x=>!x.inc&&!x.pair).sort((a,b)=>a.date.localeCompare(b.date))
+ const balance=startingTotal(today().slice(0,7))+net(all),expenses=all.filter(x=>!x.inc&&!x.pair).sort((a,b)=>a.date.localeCompare(b.date))
  if(!all.length)return 'Add transactions to start your forecast.'
  if(balance<=0)return 'Your recorded balance is already at or below zero.'
  if(!expenses.length)return 'No spending recorded yet.'
