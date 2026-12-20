@@ -1314,7 +1314,7 @@ if($('repeatDay')){
 if(x.date)state.items[i]=item;else {state.items.unshift(item);newRow=item}
 period=item.date.slice(0,7);filter='All';save()})
 if($('repeatDay')){box.scheduleSource=x;$('when').onchange=repeatHint;repeatHint()}
-$('wall').value=x.date?wallet(x):walletFilter||'Cash Wallet';choose(x.inc??(filter==='Income'));if(x.date){category.value=x.cat;categoryChanged();del.onclick=()=>removeTransaction(i)}}
+$('wall').value=x.date?wallet(x):walletFilter||wallets().find(w=>/^upi wallet$/i.test(w))||wallets().find(w=>/^upi$/i.test(w))||'Cash Wallet';choose(x.inc??(filter==='Income'));if(x.date){category.value=x.cat;categoryChanged();del.onclick=()=>removeTransaction(i)}}
 function removeTransaction(i){const x=state.items[i];if(confirm(x.schedule?'Delete this transaction and stop future repeats?':x.pair?'Delete and unpair transfer?':'Delete transaction?')){const row=document.querySelector('button.row[onclick="entry('+i+')"]')
 const ghost=row?.cloneNode(true),rect=row?.getBoundingClientRect()
 unlink(x);state.items.splice(i,1);save()
