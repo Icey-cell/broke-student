@@ -817,7 +817,7 @@ function shortcuts(){
  const paths=['M4 5h16v16H4zM8 3v5m8-5v5M4 11h16','M3 19V5m0 14h18M7 14l5-6 4 4 5-7','M12 3a9 9 0 1 0 .01 0M12 8a4 4 0 1 0 .01 0M12 12l9-9','M5 4h14v16H5zM10 9l5 3-5 3z']
  return '<div id=shortcuts>'+['Calendar','Insights','Goals','Recap'].map((name,i)=>'<button onclick="'+['calendarView','insights','goalList','recap'][i]+'()"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>'+name+'</button>').join('')+'</div>'
 }
-const scoped=()=>state.items.filter(x=>!x.pair&&(!walletFilter||wallet(x)===walletFilter))
+const scoped=()=>state.items.filter(x=>!isReserve(x)&&!x.pair&&(!walletFilter||wallet(x)===walletFilter))
 const monthlyRows=(m=period)=>scoped().filter(x=>x.date.startsWith(m)&&x.date<=today())
 const periodCaption=()=>'<small>'+esc(month.textContent)+' · '+esc(walletFilter||'All wallets')+'</small>'
 const flows=rows=>[sum(rows.filter(x=>x.inc)),sum(rows.filter(x=>!x.inc))]
@@ -843,7 +843,7 @@ function spending(rows){
 }
 function forecast(){
  const all=state.items.filter(x=>x.date<=today()&&(!walletFilter||wallet(x)===walletFilter))
- const balance=startingTotal(today().slice(0,7))+net(all),expenses=all.filter(x=>!x.inc&&!x.pair).sort((a,b)=>a.date.localeCompare(b.date))
+ const balance=startingTotal(today().slice(0,7))+net(all),expenses=all.filter(x=>!x.inc&&!isReserve(x)&&!x.pair).sort((a,b)=>a.date.localeCompare(b.date))
  if(!all.length)return 'Add transactions to start your forecast.'
  if(balance<=0)return 'Your recorded balance is already at or below zero.'
  if(!expenses.length)return 'No spending recorded yet.'
@@ -1052,68 +1052,93 @@ function bindCompare(pair,days,max){
  }
  show(days,false)
 }
+// Wallet amounts stay in minor units. Old deposits have goalId but no move type.
+function isReserve(x){
+ return !!x.goalId&&!x.pair&&x.cat==='Savings'&&(!x.inc||x.release===true)&&
+  (state.goals?.some(g=>g.id===x.goalId)||state.archivedGoals?.some(g=>g.id===x.goalId)||false)
+}
+function held(rows){return -net(rows.filter(isReserve))}
+function freeIn(name){
+ const date=today()
+ const opening=(state.startingBalances||[]).filter(b=>b.wallet===name&&b.month<=date.slice(0,7))
+ return sum(opening)+net(state.items.filter(x=>wallet(x)===name&&x.date<=date))
+}
 function goalProgress(g){
- const deposits=g.id?state.items.filter(x=>x.goalId===g.id&&!x.inc&&!x.pair&&x.date<=today()):[]
- const added=sum(deposits),saved=(g.saved||0)+added,left=g.target-saved
- let estimate='Add savings to see your estimated time to goal.'
- if(left<=0)estimate='Goal reached!'
- else if(added){
- const first=deposits.reduce((d,x)=>x.date<d?x.date:d,today())
- const days=1+(Date.parse(today())-Date.parse(first))/86400000
- const eta=Math.ceil(left*days/added)
- estimate='At this rate, about '+eta+' more day'+(eta===1?'':'s')+'.<br>Based on '+fmt(Math.round(added/days))+'/day over '+days+' day'+(days===1?'':'s')+'.'
- }
- return {saved,left,estimate}
+ const rows=g.id?state.items.filter(x=>x.goalId===g.id&&isReserve(x)&&x.date<=today()):[]
+ const funds=new Map()
+ for(const x of rows)funds.set(wallet(x),(funds.get(wallet(x))||0)+(x.inc?-x.amount:x.amount))
+ const saved=(g.saved||0)+held(rows),left=g.target-saved
+ const dates=new Set(rows.filter(x=>!x.inc).map(x=>x.date))
+ const days=dates.size?1+(Date.parse(today())-Date.parse([...dates].sort()[0]))/86400000:0
+ let estimate='Estimate available after deposits on 3 days over at least 2 weeks.'
+ if(left<=0)estimate=left?'Over target by '+fmt(-left)+' · Withdraw the extra or raise the target.':'Goal reached!'
+ else if(dates.size>=3&&days>=14&&held(rows)>0)estimate='About '+Math.ceil(left*days/held(rows))+' days left at your average pace over '+days+' days.'
+ else if(dates.size>=3&&days>=14)estimate='No net savings yet.'
+ return {saved,left,estimate,funds,rows}
 }
 function goalList(){
- displayPanel('Savings goals','<p>Each new contribution counts as a Savings expense in the wallet you choose.</p>'+(state.goals||[]).map((g,i)=>{
- const {saved,left,estimate}=goalProgress(g)
- return '<div class=tile><div class=between><b>'+esc(g.name)+'</b><button onclick="goalForm('+i+')">Edit</button></div><progress max="'+g.target+'" value="'+saved+'"></progress><div class=between>'+fmt(saved)+' / '+fmt(g.target)+'<small>'+(left>0?fmt(left)+' left':'✓')+'</small></div><small style="display:block">'+estimate+'</small><button class=primary onclick="goalForm('+i+',true)">＋ Add savings</button></div>'
+ displayPanel('Savings goals','<p>All wallets · Today</p><p>Money set aside stays in your total balance. Withdraw it to spend it.</p>'+(state.goals||[]).map((g,i)=>{
+ const {saved,left,estimate,rows}=goalProgress(g)
+ return '<div class=tile><div class=between><b>'+esc(g.name)+'</b><button onclick="goalForm('+i+')">Edit</button></div><progress max="'+g.target+'" value="'+Math.min(saved,g.target)+'"></progress><div class=between>'+fmt(saved)+' / '+fmt(g.target)+'<small>'+(left>0?fmt(left)+' left':'✓')+'</small></div><small style="display:block">'+estimate+'</small>'+
+ (left>0?'<button class=primary onclick="goalForm('+i+',true)">＋ Add savings</button>':'')+
+ (held(rows)>0?'<button onclick="withdrawGoal('+i+')">Withdraw</button>':'')+
+ (g.saved?'<p>'+fmt(g.saved)+' saved before tracking, outside your wallets.</p>':'')+
+ (rows.length?'<details><summary>History ('+rows.length+')</summary>'+rows.map(x=>'<p>'+esc(x.date+' · '+wallet(x))+' · '+(x.inc?'Withdrawn ':'Saved ')+fmt(x.amount)+'</p>').join('')+'</details>':'')+'</div>'
  }).join('')+'<button class=primary onclick="goalForm()">＋ New goal</button>')
+}
+function moveSavings(g,source,amount,release=false){
+ g.id??=crypto.randomUUID()
+ state.items.unshift({amount,inc:release,release,date:today(),cat:'Savings',note:g.name,wallet:source,goalId:g.id})
+}
+function withdrawGoal(i){
+ const g=state.goals[i],names=[...goalProgress(g).funds].filter(([,n])=>n>0)
+ displayPanel('Withdraw savings','<p>'+esc(g.name)+'</p><form id=withdrawForm><label>Return to original wallet<select id=returnWallet>'+names.map(([w,n],j)=>'<option value="'+j+'">'+esc(w)+' · '+fmt(n)+'</option>').join('')+'</select></label><label>Amount ('+state.currency+')<input id=releaseAmount type=number min=.01 step=.01 required inputmode=decimal></label><button class=primary>Withdraw</button></form><button onclick="goalList()">Back</button>')
+ $('withdrawForm').onsubmit=e=>{
+ e.preventDefault()
+ const [w]=names[$('returnWallet').value],amount=Math.round(Number($('releaseAmount').value)*100)
+ if(!(amount>0&&amount<=goalProgress(g).funds.get(w)))return alert('Choose an amount within the savings in this wallet.')
+ moveSavings(g,w,amount,true);save();goalList()
+ }
 }
 function goalForm(i,add=false){
  const g=state.goals?.[i]
  const details='<label>Goal name<input required maxlength=60 id=goalName value="'+esc(g?.name||'')+'" placeholder="MacBook"></label><label>Target ('+state.currency+')<input id=goalTarget type=number inputmode=decimal min=.01 max=999999999 step=.01 required value="'+(g?g.target/100:'')+'"></label>'
- const deposit='<label>'+(add?'Amount to add':'First contribution')+' ('+state.currency+')<input type=number inputmode=decimal id=goalSaved min="'+(add?'.01':'0')+'" step=.01 required max=999999999 value="'+(add?'':'0')+'"></label><label>From wallet<select id=goalWallet>'+options(unique([...wallets(),'Bank Wallet','UPI Wallet']))+'<option value="">＋ Add another wallet</option></select></label><label id=customWalletLabel style="display:none">Wallet name<input id=goalWalletName maxlength=60 placeholder="e.g. SBI"></label><small>Wallets are tracked manually. Records an expense today, '+shortDate(today())+'.</small>'
- displayPanel(add?'Add savings':g?'Edit goal':'New goal','<form id=goalFormEl>'+(add?'<b>'+esc(g.name)+'</b>':details)+(add||!g?deposit:'<p>Edit individual contributions in Transactions.'+(g.saved?' Includes '+fmt(g.saved)+' saved before expense tracking.':'')+'</p>')+'<button class=primary>Save</button></form><div class=between><button onclick="goalList()">Back</button>'+(g&&!add?'<button class=negative id=removeGoal>Delete goal</button>':'')+'</div>')
- const picker=$('goalWallet'),custom=$('goalWalletName')
+ const deposit='<label>'+(add?'Amount to add':'First contribution')+' ('+state.currency+')<input type=number inputmode=decimal id=goalSaved min="'+(add?'.01':'0')+'" step=.01 required max=999999999 value="'+(add?'':'0')+'"></label><label>From wallet<select id=goalWallet>'+options(wallets())+'</select></label><small>Sets aside money today, '+shortDate(today())+'.</small>'
+ displayPanel(add?'Add savings':g?'Edit goal':'New goal','<form id=goalFormEl>'+(add?'<b>'+esc(g.name)+'</b>':details)+(add||!g?deposit:'<p>Use Withdraw to return money to a wallet.'+(g.saved?' Includes '+fmt(g.saved)+' saved before expense tracking.':'')+'</p>')+'<button class=primary>Save</button></form><div class=between><button onclick="goalList()">Back</button>'+(g&&!add?'<button class=negative id=removeGoal>Delete goal</button>':'')+'</div>')
+ const picker=$('goalWallet')
  if(picker){
- picker.value=walletFilter||g?.preferredWallet||'UPI Wallet'
- picker.onchange=()=>{
- $('customWalletLabel').style.display=picker.value?'none':'grid'
- custom.required=!picker.value
- custom.disabled=!!picker.value
- if(!picker.value)custom.focus()
- }
- custom.oninput=()=>custom.setCustomValidity('')
+ picker.value=walletFilter||(wallets().includes(g?.preferredWallet)?g.preferredWallet:wallets()[0])
+ picker.after(document.createElement('small'))
+ picker.onchange=()=>picker.nextElementSibling.textContent=fmt(freeIn(picker.value))+' available'
+ picker.onchange()
  }
  $('goalFormEl').onsubmit=e=>{
  e.preventDefault()
- const selected=picker&&(picker.value||custom.value.trim())
- if(picker&&!selected){custom.setCustomValidity('Enter a wallet name');custom.reportValidity();return}
- const source=selected&&(wallets().find(w=>w.toLowerCase()===selected.toLowerCase())||selected)
- const goal=g||{saved:0}
+ const source=picker?.value,goal=g||{saved:0}
+ const amount=Math.round(Number($('goalSaved')?.value||0)*100)
+ const target=add?g.target:Math.round(Number($('goalTarget').value)*100)
+ if(target<(g?goalProgress(g).saved:0)+amount)return alert('The target must cover all savings. Withdraw money or increase the target first.')
+ if(amount&&(!source||amount>freeIn(source)))return alert('Only '+fmt(Math.max(0,freeIn(source)))+' available in '+source+'. Check your starting balance or withdraw savings first.')
  if(!add){
  const name=$('goalName').value.trim()
  if(!name)return $('goalName').focus()
- goal.name=name
- goal.target=Math.round($('goalTarget').value*100)
+ goal.name=name;goal.target=target
  if(!g)(state.goals??=[]).push(goal)
  }
- if(source)goal.preferredWallet=source
- if(source&&!wallets().includes(source))(state.wallets??=[]).push(source)
- const amount=Math.round(Number($('goalSaved')?.value||0)*100)
  if(amount){
- goal.id??=crypto.randomUUID()
- const item={amount,inc:false,date:today(),cat:'Savings',note:goal.name,wallet:source,goalId:goal.id}
- state.items.unshift(item)
- period=today().slice(0,7)
- if(walletFilter)walletFilter=item.wallet
- filter='All'
+ goal.preferredWallet=source
+ moveSavings(goal,source,amount)
+ period=today().slice(0,7);filter='All'
  }
  save();goalList()
  }
- if($('removeGoal'))$('removeGoal').onclick=()=>{if(confirm('Delete this goal? Recorded savings expenses will remain in Transactions.')){state.goals.splice(i,1);save();goalList()}}
+ if($('removeGoal'))$('removeGoal').onclick=()=>{
+ const {funds}=goalProgress(g)
+ if(!confirm('Remove this goal and release all reserved money to its original wallets? Transaction history stays.'+(g.saved?' Earlier savings outside your wallets will be archived.':'')))return
+ for(const [w,n] of funds)if(n>0)moveSavings(g,w,n,true)
+ ;(state.archivedGoals??=[]).push(g)
+ state.goals.splice(i,1);save();goalList()
+ }
 }
 function recap(i=0,offset=0){
  const previous=panel.open?panel.querySelector('.story'):null
@@ -1293,10 +1318,15 @@ document.addEventListener('close',()=>setTimeout(checkMonthly,0),true)
 setInterval(checkMonthly,30000)
 function entry(i){
 let x=state.items[i]||{}
+if(isReserve(x)){
+ if(state.goals?.some(g=>g.id===x.goalId))return goalList()
+ return alert('This transaction is kept for history. Its goal is no longer active.')
+}
 modal(x.date?'Edit transaction':'Add transaction',`<div class=tabs><button type=button onclick="choose(false)">Expense</button><button type=button onclick="choose(true)">Income</button></div>${x.date?'':'<button type=button class=text onclick="scan()">Scan receipt or payment history</button>'}${amount(x.amount)}
 <label>Category<select id=category onchange="categoryChanged()"></select></label><div id=categorySlot><label id=categoryLabel>Custom category<input id=customCat placeholder="Category name"></label></div><label>Note (optional)<input maxlength=80 id=memo value="${esc(x.note||'')}"></label><label>Date<input type=date id=when required value="${x.date||(today().startsWith(period)?today():period+'-01')}"></label>
 ${repeatField(x)}${extra(x)}${x.date?'<button type=button class=text id=del>Delete transaction</button>':''}`,n=>{
 let item={...x,amount:n,inc:kind,date:document.getElementById('when').value,cat:category.value,note:memo.value.trim()}
+if(x.goalId&&!isReserve(x))delete item.goalId
 Object.assign(item,{wallet:$('wall').value,labels:tags($('tagsInput').value),merchant:$('vendor').value.trim()})
 const custom=$('customCat').value.trim()
 if(custom)item.cat=custom
@@ -1324,7 +1354,7 @@ if(ghost&&!reduced.matches){
  ghost.animate([{opacity:1},{opacity:0}],170).onfinish=()=>ghost.remove()
 }}}
 function downloadData(){
-let rows=['Date,Type,Category,Amount,Currency,Note',...state.items.map(x=>[x.date,x.inc?'Income':'Expense',x.cat,(x.amount/100).toFixed(2),state.currency,'"'+(/^[\s=+@-]/.test(x.note)?"'":"")+x.note.replaceAll('"','""')+'"'].join(','))]
+let rows=['Date,Type,Category,Amount,Currency,Note',...state.items.map(x=>[x.date,isReserve(x)?(x.inc?'Withdrawal':'Deposit'):x.inc?'Income':'Expense',x.cat,(x.amount/100).toFixed(2),state.currency,'"'+(/^[\s=+@-]/.test(x.note)?"'":"")+x.note.replaceAll('"','""')+'"'].join(','))]
 let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\r\n')],{type:'text/csv'}));a.download='transactions.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const desktop=matchMedia('(min-width:960px)'),$=id=>document.getElementById(id)
 desktop.onchange=()=>jump(document.body.classList.contains('bview')?3:0)
@@ -2193,16 +2223,16 @@ function dashboard(){
  $('accounts').innerHTML=wallets().map((w,i)=>`<button aria-pressed="${walletFilter===w}" onclick="walletFilter=wallets()[${i}];if(!desktop.matches||document.body.classList.contains('bview'))jump(0);render()">${icon(4)}${esc(w)}</button>`).join('')
  $('scope').innerHTML='<option value="">All wallets</option>'+options(wallets());$('scope').value=walletFilter
  let monthly=state.items.filter(x=>x.date.startsWith(period)),include=x=>!walletFilter||wallet(x)===walletFilter
- let history=state.items.filter(x=>include(x)&&x.date.slice(0,7)<=period&&(period!==today().slice(0,7)||x.date<=today())),flow=monthly.filter(x=>include(x)&&!x.pair),out=flow.filter(x=>!x.inc),ins=flow.filter(x=>x.inc)
+ let ledger=state.items.filter(x=>include(x)&&x.date.slice(0,7)<=period&&(period!==today().slice(0,7)||x.date<=today())),flow=monthly.filter(x=>include(x)&&!x.pair&&!isReserve(x)),history=ledger.filter(x=>!isReserve(x)),out=flow.filter(x=>!x.inc),ins=flow.filter(x=>x.inc)
  $('rings').innerHTML=budgets().map((b,i)=>{
- let used=sum(monthly.filter(x=>!x.inc&&!x.pair&&(!b.cat||x.cat===b.cat)&&(!b.w||wallet(x)===b.w)&&(!b.label||x.labels?.includes(b.label)))),pct=used*100/b.amount
+ let used=sum(monthly.filter(x=>!x.inc&&!isReserve(x)&&!x.pair&&(!b.cat||x.cat===b.cat)&&(!b.w||wallet(x)===b.w)&&(!b.label||x.labels?.includes(b.label)))),pct=used*100/b.amount
  return `<button title="${money(used)} of ${money(b.amount)}" onclick="plan(${i})"><b style="background:conic-gradient(var(--${pct>100?'red':'green'}) ${Math.min(pct,100)}%,var(--line) 0)"><em>${Math.round(pct)}%</em></b>${esc(budgetTitle(b))}</button>`
  }).join('')+'<button onclick="plan()"><b>＋</b>Set a budget</button>'
  let parts=unique(out.map(x=>x.cat)).map((c,i)=>({c,n:sum(out.filter(x=>x.cat===c)),color:i?colors[i%colors.length]:'#F75C5C'})),end=0
  let donut=()=>pieChart(parts,sum(out))
  main.innerHTML=shortcuts()+'<div id=overview class=grid>'+['Total balance','Cash flow','Expenses','Income'].map((title,i)=>{
  let a=[history,flow,out,ins][i],n=[startingTotal(period)+net(history),net(flow),sum(out),sum(ins)][i]
- return `<section><div class=head><span>${title}<small>${month.textContent}</small></span><button class=plain onclick="detail(${i})">More ›</button></div><div class=total data-amount="${n}">${money(n)}</div>${(a.length||i===0&&startingTotal(period))?(i===2?donut():graph(i===0?history.filter(x=>x.date.startsWith(period)).concat(history.filter(x=>!x.date.startsWith(period)).map(x=>({...x,prior:true}))):a,i))+(i===1?'<div class=legend><i style="background:var(--green)"></i>Income '+money(sum(ins))+' <i style="background:var(--red)"></i>Expenses '+money(sum(out))+'</div>':''):'<div class=empty>'+icon([4,6,3,7][i])+['Add a transaction to track your balance','No cash flow this month','No expenses this month','No income this month'][i]+'</div>'}</section>`
+ return `<section><div class=head><span>${title}<small>${month.textContent}</small></span><button class=plain onclick="detail(${i})">More ›</button></div><div class=total data-amount="${n}">${money(n)}</div>${i===0&&held(ledger)?`<small>Available ${fmt(n-held(ledger))} · Reserved ${fmt(held(ledger))}</small>`:""}${(a.length||i===0&&startingTotal(period))?(i===2?donut():graph(i===0?history.filter(x=>x.date.startsWith(period)).concat(history.filter(x=>!x.date.startsWith(period)).map(x=>({...x,prior:true}))):a,i))+(i===1?'<div class=legend><i style="background:var(--green)"></i>Income '+money(sum(ins))+' <i style="background:var(--red)"></i>Expenses '+money(sum(out))+'</div>':''):'<div class=empty>'+icon([4,6,3,7][i])+['Add a transaction to track your balance','No cash flow this month','No expenses this month','No income this month'][i]+'</div>'}</section>`
  }).join('')+'</div><button id="activityCompare" onclick="compareMonths()" aria-haspopup="dialog">'+icon(2)+'Compare months<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></button><section id=records><h2>Transactions<select id=pick>'+options(['All','Expense','Income'])+'</select></h2><div id=matches></div><div id=rows></div></section>'
  interactions(history,flow,ins,parts,sum(out));applyHome();$('pick').value=filter;$('pick').onchange=e=>{filter=e.target.value;records()};records();recognize();if(document.body.classList.contains('bview'))budgetView()
 }
@@ -2217,15 +2247,16 @@ function mobilePrefix(category,note){
 function records(){
  let q=$('query').value.trim().toLowerCase()
  chosen.clear()
- shown=state.items.filter(x=>(q?[x.cat,x.note,wallet(x),x.merchant,x.date,...x.labels||[],x.amount/100].join(' ').toLowerCase().includes(q):x.date.startsWith(period))&&(!walletFilter||wallet(x)===walletFilter)&&(filter==='All'||(x.inc?'Income':'Expense')===filter)).sort((a,b)=>b.date.localeCompare(a.date))
- $('rows').innerHTML=(q?'<small>Search results across all months</small>':'')+(shown.length?`<button class=text onclick="selecting=!selecting;records()">${selecting?'Cancel':'Select'}</button> ${selecting?'<button class=text id=bulk disabled onclick="bulk()">Select rows to edit together</button>':''}`:'<p>No transactions found</p>')+shown.map((x,i)=>`<div class=head>${selecting?`<input type=checkbox aria-label="Select transaction" onchange="toggleRow(${i},this.checked)">`:""}<button class=row data-idx="${state.items.indexOf(x)}" onclick="entry(${state.items.indexOf(x)})"><span>${mobilePrefix(x.cat,x.note)}${esc(x.note||categoryText(x.cat))}<small>${esc([x.note?categoryText(x.cat):"",shortDate(x.date),wallet(x),x.merchant,...x.labels||[],x.pair?'Transfer':'',x.schedule?'↻ Monthly · '+ordinalDay(x.schedule.day):x.repeat?'Recurring':''].filter(Boolean).join(' · '))}</small></span>${x.inc?'+':'−'}${money(x.amount)}</button></div>`).join('')
+ shown=state.items.filter(x=>(q?[x.cat,x.note,wallet(x),x.merchant,x.date,...x.labels||[],x.amount/100].join(' ').toLowerCase().includes(q):x.date.startsWith(period))&&(!walletFilter||wallet(x)===walletFilter)&&(filter==='All'||(isReserve(x)?(x.inc?'Withdrawal':'Deposit'):x.inc?'Income':'Expense')===filter)).sort((a,b)=>b.date.localeCompare(a.date))
+ $('rows').innerHTML=(q?'<small>Search results across all months</small>':'')+(shown.length?`<button class=text onclick="selecting=!selecting;records()">${selecting?'Cancel':'Select'}</button> ${selecting?'<button class=text id=bulk disabled onclick="bulk()">Select rows to edit together</button>':''}`:'<p>No transactions found</p>')+shown.map((x,i)=>`<div class=head>${selecting?`<input type=checkbox aria-label="Select transaction" onchange="toggleRow(${i},this.checked)">`:""}<button class=row data-idx="${state.items.indexOf(x)}" onclick="entry(${state.items.indexOf(x)})"><span>${mobilePrefix(x.cat,x.note)}${esc(x.note||categoryText(x.cat))}<small>${esc([x.note?categoryText(x.cat):"",shortDate(x.date),wallet(x),x.merchant,...x.labels||[],isReserve(x)?(x.inc?'Released':'Reserved'):x.pair?'Transfer':'',x.schedule?'↻ Monthly · '+ordinalDay(x.schedule.day):x.repeat?'Recurring':''].filter(Boolean).join(' · '))}</small></span>${x.inc?'+':'−'}${money(x.amount)}</button></div>`).join('')
 }
 function toggleRow(i,v){if(v)chosen.add(shown[i]);else chosen.delete(shown[i]);$('bulk').disabled=!chosen.size;$('bulk').textContent=chosen.size?'Edit selected ('+chosen.size+')':'Select rows to edit together'}
 function bulk(){
+ if([...chosen].some(isReserve))return alert('Manage savings in Goals. Select only ordinary transactions here.')
  box.innerHTML=`<form><h2>Edit ${chosen.size} transactions<button type=button onclick="box.close()">×</button></h2>
  <label>Category<input id=bulkCat placeholder="Keep current"></label><label>Merchant<input id=bulkMerchant placeholder="Keep current"></label><label>Add labels<input id=bulkTags placeholder="Comma separated"></label><button class=primary>Apply edits</button></form>`
  box.showModal();box.querySelector('form').onsubmit=e=>{e.preventDefault();for(let x of chosen){
- if($('bulkCat').value.trim())x.cat=$('bulkCat').value.trim()
+ if($('bulkCat').value.trim()){if(x.goalId)delete x.goalId;x.cat=$('bulkCat').value.trim()}
  if($('bulkMerchant').value.trim())x.merchant=$('bulkMerchant').value.trim()
  x.labels=unique([...(x.labels||[]),...tags($('bulkTags').value)])
  }save()}
@@ -2363,7 +2394,7 @@ function stats(b){
  const days=new Date(+period.slice(0,4),+period.slice(5),0).getDate(),current=period===today().slice(0,7)
  const elapsed=current?now().getDate():period<today().slice(0,7)?days:0
  const left=days-elapsed+(current?1:0)
- const rows=state.items.filter(x=>x.date.startsWith(period)&&+x.date.slice(-2)<=elapsed&&!x.inc&&!x.pair&&(!b.cat||b.cat===x.cat)&&(!b.w||b.w===wallet(x))&&(!b.label||x.labels?.includes(b.label))).sort((a,b)=>b.date.localeCompare(a.date))
+ const rows=state.items.filter(x=>x.date.startsWith(period)&&+x.date.slice(-2)<=elapsed&&!x.inc&&!isReserve(x)&&!x.pair&&(!b.cat||b.cat===x.cat)&&(!b.w||b.w===wallet(x))&&(!b.label||x.labels?.includes(b.label))).sort((a,b)=>b.date.localeCompare(a.date))
  const used=sum(rows),rest=b.amount-used
  return {b,days,elapsed,left,current,rows,used,rest,daily:left?fmt(Math.floor(Math.max(0,rest)/left))+'/day · '+left+' day'+(left===1?'':'s')+' left':'Month ended'}
 }
@@ -2420,7 +2451,7 @@ function setCategory(j){
 function budgetView(){
  const page=$('budgetPage'),all=budgets(),global=b=>!b.w&&!b.label,idx=all.findIndex(b=>global(b)&&!b.cat)
  const s=stats(all[idx]||{amount:0}),remaining=s.b.amount-sum(all.filter(b=>global(b)&&b.cat))
- budgetRows=unique([...cats,...state.items.filter(x=>!x.inc).map(x=>x.cat),...all.map(b=>b.cat)])
+ budgetRows=unique([...cats,...state.items.filter(x=>!isReserve(x)&&!x.inc).map(x=>x.cat),...all.map(b=>b.cat)])
  const groups=[true,false].map(has=>{
  let rows=budgetRows.map((c,j)=>{
  const matches=all.map((b,i)=>b.cat===c&&global(b)?i:-1).filter(i=>i>=0)
