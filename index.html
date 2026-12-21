@@ -35,6 +35,18 @@ p{text-align:center;margin:20px 0 28px}
 #overview .total+small{font-size:13px;line-height:1.5;color:var(--muted)}
 @keyframes amountUpdate{from{color:var(--accent)}to{color:var(--ink)}}
 html:not(.still) #overview .amount-updated{animation:amountUpdate 400ms ease-out}
+#spendingReport{line-height:1.5;font-variant-numeric:tabular-nums}
+#spendingReport strong{color:var(--ink);font-size:19px}
+#spendingReport .plain{padding:6px 0 0;color:var(--green);font-weight:600}
+#spendingReport details{margin-top:12px;border-top:1px solid var(--line)}
+#spendingReport summary,#spendingReport .purchase{display:flex;align-items:center;gap:8px;min-height:46px}
+#spendingReport summary{cursor:pointer}
+#spendingReport summary::before{content:'›';color:var(--green);font-size:22px}
+#spendingReport details[open] summary::before{transform:rotate(90deg)}
+#spendingReport span{flex:1;min-width:0;overflow-wrap:anywhere}
+#spendingReport .share{height:5px;background:var(--line);border-radius:6px;overflow:hidden}
+#spendingReport .share i{display:block;background:var(--green);height:100%;border-radius:6px}
+#spendingReport .purchase{padding:9px 0;font-size:14px;border-bottom:1px solid var(--line)}
 </style>
 <script>
 const device=matchMedia('(prefers-color-scheme: dark)'),themeKey='student-theme'
@@ -887,8 +899,53 @@ function expenseChange(base,value){
  const pct=n<.1?'&lt;0.1':n<100&&n>=99.95?'&gt;99.9':String(+n.toFixed(1))
  return pct+'% '+(value>base?'more':'less')
 }
+function spendingSummary(entries,monthKey,date){
+ const start=new Date(monthKey+'-01T12:00')
+ const label=d=>d.toLocaleDateString('en-GB',{month:'short',year:'numeric'})
+ const current=label(start),previousDays=new Date(start.getFullYear(),start.getMonth(),0).getDate()
+ const length=new Date(start.getFullYear(),start.getMonth()+1,0).getDate()
+ start.setMonth(start.getMonth()-1)
+ const previous=label(start),prev=iso(start).slice(0,7)
+ const days=monthKey===date.slice(0,7)?Number(date.slice(-2)):length
+ const matched=Math.min(days,previousDays)
+ const expenses=entries.filter(x=>!x.inc&&x.date<=date)
+ const rows=expenses.filter(x=>x.date.startsWith(monthKey)).sort((a,b)=>b.date.localeCompare(a.date))
+ const earlier=expenses.filter(x=>x.date.startsWith(prev)&&Number(x.date.slice(-2))<=matched)
+ const comparable=rows.filter(x=>Number(x.date.slice(-2))<=matched)
+ const before=new Map(spending(earlier)),after=new Map(spending(comparable))
+ const changes=[...new Set([...before.keys(),...after.keys()])].map(name=>[name,(after.get(name)||0)-(before.get(name)||0)])
+ const driver=changes.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0]
+ const totals=new Map()
+ for(const x of rows)totals.set(x.date,(totals.get(x.date)||0)+x.amount)
+ return {rows,current,previous,days,matched,total:sum(rows),base:sum(earlier),value:sum(comparable),driver,
+  peak:[...totals].sort((a,b)=>b[1]-a[1])[0],groups:spending(rows)}
+}
 function insights(){
- displayPanel('Insights','<div class=tile><b>Broke prediction</b><p>'+forecast()+'</p></div>')
+ const {rows,current,previous,days,matched,total,base,value,driver,peak,groups}=spendingSummary(scoped(),period,today())
+ const range=matched===1?'Day 1':'Days 1–'+matched
+ const change=base?'<strong>'+expenseChange(base,value)+'</strong> · '+fmt(value)+' vs '+fmt(base)+
+  (driver?.[1]?'<div>Biggest change · '+esc(driver[0])+' '+(driver[1]>0?'+':'−')+fmt(Math.abs(driver[1]))+'</div>':''):
+  'No expenses recorded for these days in '+previous+'.'
+ const breakdown=groups.map(([name,n],i)=>{
+  const pct=n*100/total
+  return '<details><summary><span>'+esc(categoryText(name))+'</span><b>'+fmt(n)+'</b><small>'+(pct<1?'&lt;1':Math.round(pct))+'%</small></summary><div class=share><i style="width:'+pct+'%"></i></div><div data-group="'+i+'"></div></details>'
+ }).join('')
+ const report=rows.length?
+  '<div class=tile><small>Spent · '+rows.length+(rows.length===1?' expense':' expenses')+'</small><div class=total>'+fmt(total)+'</div>'+
+  '<div>'+fmt(Math.round(total/days))+' per calendar day</div><div>Highest day · '+esc(shortDate(peak[0]))+' · '+fmt(peak[1])+'</div></div>':
+  '<div class=tile>No expenses recorded for this month and wallet. Add an expense to see your breakdown.</div>'
+ displayPanel('Insights','<div id=spendingReport>'+periodCaption()+report+
+  (base||total?'<div class=tile><small>'+range+' · '+current+' vs '+previous+'</small><div>'+change+'</div><button class=plain onclick="compareMonths()">Compare months ›</button></div>':'')+
+  (total?'<div class=tile><b>Where your money went</b><br><small>Open a category to see purchases</small>'+breakdown+'</div>':'')+
+  '<div class=tile><b>Broke prediction</b> <small>Today</small><p>'+forecast()+'</p></div></div>')
+ panel.scrollTop=0
+ for(const list of panel.querySelectorAll('[data-group]')){
+  list.parentElement.ontoggle=()=>{
+   if(!list.parentElement.open||list.childElementCount)return
+   const name=groups[Number(list.dataset.group)][0]
+   list.innerHTML=rows.filter(x=>x.cat===name).map(x=>'<div class=purchase><span>'+esc(x.note||x.merchant||name)+'<br><small>'+esc(shortDate(x.date)+' · '+wallet(x))+'</small></span><b>'+fmt(x.amount)+'</b></div>').join('')
+  }
+ }
 }
 function compareMonths(){
  const current=today().slice(0,7),date=today(),day=+date.slice(-2)
