@@ -26,6 +26,15 @@ button.row+button.row{border-top:1px solid var(--line);border-radius:0}
 p{text-align:center;margin:20px 0 28px}
 .split{gap:8%}.ring{margin-left:4%}
 @media(max-width:480px){body{padding:12px}header{font-size:17px;gap:5px}header svg{max-width:26px}header select{padding:6px}section{padding-inline:16px}h2{font-size:16px}.split{gap:12px}.ring{margin:0}nav{margin-top:10px}}
+/* Keep the user's first card prominent in either theme. */
+#overview section:first-child{border-color:color-mix(in srgb,var(--green) 32%,var(--line))}
+#overview .total{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#overview .head :is(small,.plain){color:var(--muted)}
+#overview .head .plain:is(:hover,:focus-visible){color:var(--ink)}
+#overview .head .plain:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#overview .total+small{font-size:13px;line-height:1.5;color:var(--muted)}
+@keyframes amountUpdate{from{color:var(--accent)}to{color:var(--ink)}}
+html:not(.still) #overview .amount-updated{animation:amountUpdate 400ms ease-out}
 </style>
 <script>
 const device=matchMedia('(prefers-color-scheme: dark)'),themeKey='student-theme'
@@ -730,21 +739,7 @@ function replayChart(svg){
  }
  sweep(performance.now())
 }
-let homeTick
-function countHome(){
- cancelTick(homeTick)
- const totals=[...document.querySelectorAll('#overview .total')].filter(el=>el.getClientRects().length)
- if(!totals.length)return
- const start=performance.now()
- function frame(t){
- const f=reduced.matches?1:Math.min(1,(t-start)/300)
- for(const el of totals)el.textContent=money(Math.round(Number(el.dataset.amount)*(1-(1-f)**2)))
- if(f<1)homeTick=nextTick(frame)
- }
- frame(start)
-}
 function animateVisible(){
- countHome()
  startWater()
  if(drawer.open)drawer.querySelectorAll('[data-amount]').forEach(playAmount)
  for(const el of document.querySelectorAll('#overview section,#budgetPage>section:first-child,#records')){
@@ -762,13 +757,24 @@ function checkVisible(){
  if(!el.closest('#overview'))el.querySelectorAll('[data-amount]').forEach(playAmount)
  const svg=el.querySelector('.plot svg,.bplot svg,.pie')
  if(svg)replayChart(svg)
- if(!reduced.matches)el.animate?.([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:190,easing:'ease-out'})
+ if(!reduced.matches&&!el.closest('#overview'))el.animate?.([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:190,easing:'ease-out'})
  }
 }
 window.addEventListener('scroll',checkVisible,{passive:true})
 window.addEventListener('resize',checkVisible)
 function render(){
- draw();animateVisible()
+ const previous=new Map()
+ for(const el of document.querySelectorAll('#overview [data-metric] .total')){
+  previous.set(el.parentElement.dataset.metric,el.dataset.amount)
+ }
+ draw()
+ if(!reduced.matches&&!firstPaint){
+  for(const el of document.querySelectorAll('#overview [data-metric] .total')){
+   const key=el.parentElement.dataset.metric
+   if(previous.has(key)&&previous.get(key)!==el.dataset.amount)el.classList.add('amount-updated')
+  }
+ }
+ animateVisible()
  if(firstPaint){main.classList.add('opening');setTimeout(()=>main.classList.remove('opening'),220);firstPaint=false}
  if(newRow&&!desktop.matches&&document.body.dataset.pane==='1'){$('query').value='';records()}
  if(newRow){document.querySelector('button.row[onclick="entry(0)"]')?.classList.add('incoming');newRow=null}
@@ -2232,7 +2238,7 @@ function dashboard(){
  let donut=()=>pieChart(parts,sum(out))
  main.innerHTML=shortcuts()+'<div id=overview class=grid>'+['Total balance','Cash flow','Expenses','Income'].map((title,i)=>{
  let a=[history,flow,out,ins][i],n=[startingTotal(period)+net(history),net(flow),sum(out),sum(ins)][i]
- return `<section><div class=head><span>${title}<small>${month.textContent}</small></span><button class=plain onclick="detail(${i})">More ›</button></div><div class=total data-amount="${n}">${money(n)}</div>${i===0&&held(ledger)?`<small>Available ${fmt(n-held(ledger))} · Reserved ${fmt(held(ledger))}</small>`:""}${(a.length||i===0&&startingTotal(period))?(i===2?donut():graph(i===0?history.filter(x=>x.date.startsWith(period)).concat(history.filter(x=>!x.date.startsWith(period)).map(x=>({...x,prior:true}))):a,i))+(i===1?'<div class=legend><i style="background:var(--green)"></i>Income '+money(sum(ins))+' <i style="background:var(--red)"></i>Expenses '+money(sum(out))+'</div>':''):'<div class=empty>'+icon([4,6,3,7][i])+['Add a transaction to track your balance','No cash flow this month','No expenses this month','No income this month'][i]+'</div>'}</section>`
+ return `<section data-metric="${i}"><div class=head><span>${title}<small>${month.textContent}</small></span><button class=plain onclick="detail(${i})">More ›</button></div><div class=total data-amount="${n}">${money(n)}</div>${i===0&&held(ledger)?`<small>Available ${fmt(n-held(ledger))} · Reserved ${fmt(held(ledger))}</small>`:""}${(a.length||i===0&&startingTotal(period))?(i===2?donut():graph(i===0?history.filter(x=>x.date.startsWith(period)).concat(history.filter(x=>!x.date.startsWith(period)).map(x=>({...x,prior:true}))):a,i))+(i===1?'<div class=legend><i style="background:var(--green)"></i>Income '+money(sum(ins))+' <i style="background:var(--red)"></i>Expenses '+money(sum(out))+'</div>':''):'<div class=empty>'+icon([4,6,3,7][i])+['Add a transaction to track your balance','No cash flow this month','No expenses this month','No income this month'][i]+'</div>'}</section>`
  }).join('')+'</div><button id="activityCompare" onclick="compareMonths()" aria-haspopup="dialog">'+icon(2)+'Compare months<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></button><section id=records><h2>Transactions<select id=pick>'+options(['All','Expense','Income'])+'</select></h2><div id=matches></div><div id=rows></div></section>'
  interactions(history,flow,ins,parts,sum(out));applyHome();$('pick').value=filter;$('pick').onchange=e=>{filter=e.target.value;records()};records();recognize();if(document.body.classList.contains('bview'))budgetView()
 }
