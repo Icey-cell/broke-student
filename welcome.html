@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broke Student — Your student budget, sorted</title>
+<meta property="og:title" content="Broke Student — Where did my money go?"><meta property="og:description" content="Track expenses, set budgets and find out how long your money could last. Try it free."><meta property="og:image" content="https://broke-student.vercel.app/icon512.png"><meta property="og:type" content="website">
+<meta name="description" content="Track every chai, split your spending into budgets and see how long your money could last. Try Broke Student free in your browser.">
+<meta name="theme-color" content="#faf9f2"><link rel="icon" href="/icon192.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon180.png">
+<style>
+@font-face{font-family:Display;src:url(/bricolage-grotesque.woff2);font-weight:200 800;font-display:swap}
+@font-face{font-family:Sans;src:url(/dm-sans.woff2);font-weight:100 1000;font-display:swap}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;color:#191916;background:#faf9f2;font:17px/1.5 Sans,Arial,sans-serif;--ink:#191916;--mint:#a4f4cc;--sun:#ffcf49;--pink:#ffaccc;--purple:#c6b5ff}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}button{background:none;border:0;padding:0}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #8261e4;outline-offset:5px}
+.wrap{width:min(1180px,90%);margin:auto}header,nav,.logo,.actions,.btn,footer,.between{display:flex;align-items:center}header,footer,.between{justify-content:space-between}header{height:96px;border-bottom:1px solid #19191625}
+.logo{font:800 26px Display,Arial,sans-serif;letter-spacing:-1.2px;gap:10px}.logo img{width:39px;border-radius:12px}nav{gap:40px;font-size:15px;font-weight:650}nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.btn{display:inline-flex;justify-content:center;background:var(--ink);color:white;font-weight:700;padding:15px 25px;border:2px solid var(--ink);border-radius:40px;gap:12px;transition:.2s;white-space:nowrap}.btn:hover{transform:translateY(-3px);box-shadow:0 4px var(--ink);background:#33332c}.small{font-size:15px;padding:10px 22px}.outline{background:transparent;color:var(--ink)}.outline:hover{background:white}
+svg{display:block;flex:none}.ic{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hero{display:grid;grid-template-columns:52% 48%;align-items:center;padding:65px 0 75px}
+.eyebrow{display:flex;gap:10px;align-items:center;font-size:13px;letter-spacing:1.5px;font-weight:800;text-transform:uppercase}.dot{width:11px;height:11px;border-radius:50%;background:#1dc789;border:1.6px solid}
+h1,h2,h3{font-family:Display,Arial,sans-serif;letter-spacing:-.055em;line-height:.99;margin:0;font-weight:800}h1{margin:26px 0 37px;font-size:clamp(70px,7.1vw,94px);line-height:.98}
+.mark{position:relative;white-space:nowrap}.mark svg{width:100%;position:absolute;bottom:-12%;left:0;z-index:-1}
+p{margin:0}.intro{color:#494944;font-size:20px;max-width:470px;letter-spacing:-.35px}.actions{gap:13px;margin-top:32px;flex-wrap:wrap}.primary{background:var(--sun);color:var(--ink);box-shadow:3px 4px var(--ink)}.primary:hover{background:#ffdc73;box-shadow:4px 6px var(--ink)}.hint{font-size:14px;color:#61615a;margin-top:18px}
+.stage{position:relative;isolation:isolate;aspect-ratio:1/1.04;container-type:inline-size;user-select:none}
+.disc{position:absolute;inset:6% 1% 0 1%;border-radius:50%;background-color:var(--purple);background-image:linear-gradient(#fff4 1px,transparent 1px),linear-gradient(90deg,#fff4 1px,transparent 1px);background-size:6cqw 6cqw;transform:rotate(-8deg);border:2px solid}
+.phone{position:absolute;top:1.5%;left:25%;width:51%;height:99%;background:#101014;color:#fff;border:1.25cqw solid #141413;box-shadow:0 0 0 .32cqw #5e5c62,inset 0 0 0 .2cqw #ffffff26,1cqw 2cqw 0 #191818,2cqw 5cqw 6cqw #36216245;border-radius:7cqw;transform:rotate(7deg);padding:2cqw 2.2cqw;font:500 2.25cqw/1.3 Sans,Arial,sans-serif;overflow:hidden}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:0 2cqw;font-size:1.85cqw;font-weight:800}.notch{width:13cqw;height:3.5cqw;background:#000;border-radius:3cqw}.brand{display:flex;gap:1cqw;align-items:center;font-size:3.2cqw;font-weight:800;letter-spacing:-.14cqw;margin:2.4cqw 0 4cqw}.brand img{width:4.5cqw;border-radius:1cqw}.brand b{margin-left:auto}
+.shortcuts{display:flex;gap:.75cqw;margin:2.8cqw 0}.shortcuts i{flex:1;padding:1.3cqw 0;border-radius:1.5cqw;background:#212126;text-align:center;font:600 1.6cqw Sans,Arial}.shortcuts b{display:block;color:#66dbad;font-size:3cqw;margin-bottom:.5cqw}
+.screen{background:#1c1c21;border-radius:3cqw;padding:2.2cqw;margin:1.5cqw 0}.balance{font-size:5.5cqw;font-weight:750;letter-spacing:-.25cqw;margin:.65cqw 0}.chart{width:100%;margin-top:2cqw}.muted{color:#b6b6be;font-size:1.8cqw}.expense{display:flex;align-items:center;gap:1.2cqw;margin-top:1.9cqw}.expense>span{margin-left:auto;color:#ff989e}.expense i{border-radius:50%;background:#36343d;padding:1cqw;font-style:normal}.dock{display:flex;align-items:center;justify-content:space-around;font-size:1.75cqw;margin-top:.6cqw}.dock b{font-size:4cqw;background:#63d9ab;color:#101014;width:6cqw;text-align:center;border-radius:50%;line-height:6cqw}
+.float{position:absolute;box-shadow:.6cqw .8cqw var(--ink);border:.43cqw solid;border-radius:3cqw;font-size:2.35cqw;line-height:1.35;padding:2.5cqw 3cqw;font-weight:650;animation:bob 5s ease-in-out infinite}.float strong{font:800 4.4cqw Display,Arial;display:block;letter-spacing:-.2cqw}.budget{left:-1%;top:25%;transform:rotate(-10deg);background:var(--mint);width:32%}.goal{right:0;bottom:16%;transform:rotate(8deg);background:var(--pink);animation-delay:-2s}.meter{border:.35cqw solid;height:1.9cqw;background:#fff;border-radius:2cqw;margin-top:1.3cqw;overflow:hidden}.meter:before{content:"";display:block;background:#191916;width:68%;height:100%}
+.doodle{position:absolute}.coin{width:21%;right:1%;top:4%;transform:rotate(17deg)}.star{width:13%;bottom:7%;left:6%}.rays{top:6%;left:17%;width:12%}
+@keyframes bob{50%{translate:0 -1.4cqw}}
+.strip{border-block:2px solid;background:var(--mint);padding:20px 0;overflow:hidden}.strip div{display:flex;align-items:center;justify-content:space-evenly;gap:24px;width:max(100%,1060px);font:750 23px Display,Arial;letter-spacing:-.8px}.strip b{font-size:25px}
+section.block{padding:105px 0}h2{font-size:clamp(46px,5.3vw,77px);max-width:880px;margin:20px 0 46px}h3{font-size:34px;margin-bottom:14px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.feature{border:2px solid;padding:30px;border-radius:27px;background:var(--bg);box-shadow:3px 4px var(--ink)}.art{height:178px;display:grid;place-items:center;position:relative;margin-bottom:24px}.art svg{width:100%;height:100%;position:absolute;transition:.3s}.feature:hover svg{transform:rotate(-4deg) scale(1.05)}.feature p{font-size:16px}
+.extra{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:60px}.extra b{font:750 23px Display,Arial;letter-spacing:-.8px}.extra p{font-size:16px;color:#55554c;margin-top:10px}
+.install{background:var(--ink);color:white;padding:85px 0}.split{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7%}.install h2{margin:14px 0 20px}.install p{color:#d5d4ce}.install .btn{margin-top:25px;background:var(--sun);color:var(--ink)}
+.guide{background:#faf9f2;color:var(--ink);border-radius:24px;padding:30px}.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{border-radius:22px;font-size:15px;font-weight:700;padding:8px 14px;border:1px solid #19191644}.tabs [aria-pressed=true]{background:var(--purple);border-color:var(--ink)}
+ol{padding-left:24px;margin:22px 0 0}li{padding:5px 0 5px 7px}li::marker{font-weight:bold}
+details{border-top:1px solid #19191666;padding:21px 0}summary{list-style:none;cursor:pointer;font:700 22px Display,Arial;letter-spacing:-.6px}summary::-webkit-details-marker{display:none}summary:after{content:'+';float:right}details[open] summary:after{content:'−'}details p{margin:15px 30px 0 0;max-width:650px;color:#53534f}.faq{max-width:870px;margin:auto}footer{border-top:1px solid;padding:35px 0;font-size:15px;font-weight:650}
+@media(max-width:1000px){.hero{grid-template-columns:51% 49%}h1{font-size:7.2vw}.intro{font-size:18px}.btn{padding:12px 17px;font-size:15px}.feature{padding:22px}.cards{gap:14px}h3{font-size:28px}.guide{padding:22px}}
+@media(max-width:800px){nav{display:none}header{height:76px}.logo{font-size:21px;gap:7px}.logo img{width:32px}.hero{display:flex;flex-direction:column;text-align:center;padding:51px 0}.eyebrow{justify-content:center;font-size:11px}.stage{width:min(96%,485px);margin:47px auto 0}h1{font-size:min(13.6vw,85px);margin:20px auto 30px}.actions{justify-content:center;margin-top:24px}.intro{font-size:17px;margin:auto}.small{font-size:13px;padding:9px 15px}.strip div{min-width:0;width:auto;flex-wrap:wrap;gap:12px;font-size:17px}.strip b{font-size:17px}.strip div>*:nth-child(n+6){display:none}.cards,.extra,.split{grid-template-columns:1fr;gap:22px}.feature{padding:26px}.extra{margin-top:42px}section.block,.install{padding:68px 0}.block h2{text-align:center;margin:18px auto 35px}.install h2{text-align:left}.install .eyebrow{justify-content:flex-start}.guide{margin-top:16px}.tabs button{font-size:14px;padding:8px 11px}.art{height:146px;margin-bottom:18px}summary{font-size:19px}.hint{font-size:13px}}
+@media(max-width:440px){.actions{gap:9px}.actions .btn{font-size:14px;gap:6px;padding:12px 15px}.strip div{font-size:14px;gap:7px}.hint{margin-top:15px}.logo{font-size:19px}.guide{padding:17px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol></defs></svg>
+<header class="wrap"><a href="#top" class="logo"><img src="/icon192.png" alt="">Broke Student</a><nav><a href="#features">Features</a><a href="#install">Get the app</a><a href="#faq">FAQ</a></nav><a class="btn small" href="/?open=1">Open app <svg class="ic" style="transform:rotate(-45deg)"><use href="#arrow"/></svg></a></header>
+<main><section class="hero wrap">
+<div><div class="eyebrow"><span class="dot"></span> Free student expense tracker</div>
+<h1>Where did my<br><span class="mark">money go?<svg viewBox="0 0 480 30" aria-hidden="true"><path d="M6 23Q173 -4 472 13Q317 8 196 25" fill="none" stroke="#ffac12" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></span></h1>
+<p class="intro">From campus chai to hostel rent, track what you spend and see how long your money could last.</p>
+<div class="actions"><a class="btn primary" href="/?guest=1">Try for free <svg class="ic"><use href="#arrow"/></svg></a><a class="btn outline" href="#install"><svg class="ic"><use href="#download"/></svg>Get the app</a></div>
+<p class="hint">No sign-up needed. Guest records stay in this browser.</p></div>
+<div class="stage" role="img" aria-label="Example Broke Student dashboard with ₹8,450 total, ₹6,450 available and ₹2,000 saved">
+<div class="disc"></div>
+<div class="phone"><div class="bar">9:41<span class="notch"></span> ▮▮▮ ◼</div>
+<div class="brand"><img src="/icon192.png" alt="">Broke Student <b>☼</b></div>
+<div class="between"><span>All wallets ⌄</span><span>‹　 April 2026　 ›</span></div>
+<div class="shortcuts"><i><b>▦</b>Calendar</i><i><b>↗</b>Insights</i><i><b>◎</b>Goals</i><i><b>▤</b>Recap</i></div>
+<div class="screen"><div class="between">Total balance <span class="muted">More ›</span></div><div class="balance">₹8,450.00</div><div class="muted">Available ₹6,450 · Reserved ₹2,000</div>
+<svg class="chart" viewBox="0 0 240 81"><defs><linearGradient id="green" x2="0" y2="1"><stop stop-color="#5ae5af" stop-opacity=".45"/><stop offset="1" stop-color="#5ae5af" stop-opacity="0"/></linearGradient></defs><path d="M0 61L23 57 34 42 51 47 74 40 87 50 101 44 120 21 136 29 157 21 178 35 205 28 232 8V81H0" fill="url(#green)"/><path d="M0 61L23 57 34 42 51 47 74 40 87 50 101 44 120 21 136 29 157 21 178 35 205 28 232 8" stroke="#63e6b4" stroke-width="3" stroke-linejoin="round" fill="none"/><circle cx="232" cy="8" r="5" fill="#63e6b4"/></svg>
+<div class="between muted"><span>1 Apr</span><span>15 Apr</span><span>30 Apr</span></div></div>
+<div class="screen"><div class="between">Transactions <span class="muted">All ⌄</span></div><div class="expense"><i>🍜</i> Canteen lunch <span>−₹120</span></div><div class="expense"><i>🚕</i> Auto ride <span>−₹65</span></div></div>
+<div class="dock">Home　 Activity <b>+</b> Budgets　 More</div></div>
+<div class="float budget">Food budget<strong>₹640 left</strong><div class="meter"></div></div><div class="float goal">✓ Trip fund<strong>₹2,000 saved</strong></div>
+<svg class="doodle coin" viewBox="0 0 115 120" stroke="#191916" stroke-width="3.5"><ellipse cx="59" cy="63" rx="44" ry="49" fill="#f39114"/><path d="M17 49l11 3M16 62l12 3M18 76l15 2M25 90l11 1M35 101l10-4"/><ellipse cx="65" cy="57" rx="44" ry="49" fill="#ffd43c"/><ellipse cx="65" cy="57" rx="34" ry="39" stroke-width="2" fill="#ffbc22"/><path d="M52 36h29M51 47h30M55 36c20 0 22 24-2 24l23 19" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg class="doodle star" viewBox="0 0 84 90"><path d="M42 4Q43 40 79 46Q45 48 40 85Q37 51 4 42Q36 41 42 4Z" fill="#ffce38" stroke="#191916" stroke-width="4"/></svg>
+<svg class="doodle rays" viewBox="0 0 80 66"><path d="M54 56L12 46M62 37L38 8M74 27L71 5" fill="none" stroke="#191916" stroke-width="6" stroke-linecap="round"/></svg></div></section>
+<div class="strip" aria-hidden="true"><div><span>Track expenses</span><b>✳</b><span>Set budgets</span><b>✳</b><span>Save up</span><b>✳</b><span>Scan receipts</span><b>✳</b><span>Spot trends</span></div></div>
+<section class="block wrap" id="features"><div class="eyebrow"><span class="dot"></span>Inside the app</div><h2>Make it to month-end.</h2>
+<div class="cards">
+<article class="feature" style="--bg:#ffdc86"><div class="art"><svg viewBox="0 0 270 170" stroke="#191916" stroke-width="3.5" stroke-linejoin="round" fill="none" aria-hidden="true"><g transform="rotate(-9 135 85)"><path d="M82 12h106v144l-14-9-13 9-13-9-13 9-13-9-13 9-13-9-14 9z" fill="#fffdf5"/><path d="M101 33h68M101 51h44m12 0h12M101 67h34m22 0h12M101 103h68M101 120h24m15 0h29"/><path d="M55 45V23h21m119 0h20v22M55 121v21h21m119 0h20v-21" stroke-width="5"/></g><rect x="42" y="81" width="186" height="10" rx="5" fill="#fe695f"/></svg></div><h3>Scan the bill.</h3><p>Drop in a receipt or payment screenshot. Check the amounts, fix anything the scanner missed, then save.</p></article>
+<article class="feature" style="--bg:#cabbff"><div class="art"><svg viewBox="0 0 270 170" stroke="#191916" stroke-width="3.5" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(6 135 85)"><rect x="46" y="29" width="184" height="120" rx="14" fill="#191916"/><rect x="40" y="22" width="184" height="120" rx="14" fill="#fffdf5"/><path d="M40 51h184M56 37h5m6 0h5m6 0h5"/><path d="M55 116l30-29 27 12 35-26 20 7 36-39v85H55" stroke="none" fill="#9eeecb"/><path d="M55 116l30-29 27 12 35-26 20 7 36-39m-20 1 20-1 1 20" fill="none" stroke-width="5"/></g><circle cx="55" cy="119" r="30" fill="#ffcf49"/><text x="44" y="132" font-size="37" stroke="none" fill="#191916" font-weight="800">₹</text></svg></div><h3>Spot the pattern.</h3><p>See where your money went and compare the same days last month. Check your Broke Prediction for an estimate of how long your balance could last.</p></article>
+<article class="feature" style="--bg:#ffbdd6"><div class="art"><svg viewBox="0 0 270 170" stroke="#191916" stroke-width="3.5" stroke-linejoin="round" fill="#a4f4cc" aria-hidden="true"><path d="M63 94Q37 73 54 68Q71 70 45 93" fill="none"/><path d="M62 96Q62 46 148 52L180 35V59Q196 62 203 86H220V115H199L185 129V149H162L155 135H110L103 149H80V130Q62 120 62 96Z"/><path d="M100 67h48" stroke-linecap="round" stroke-width="6"/><circle cx="179" cy="87" r="4" fill="#191916"/><circle cx="122" cy="33" r="26" fill="#ffcf49"/><text x="112" y="44" font-size="32" stroke="none" fill="#191916" font-weight="800">₹</text><path d="M72 21l10 11M57 42l17 2M201 30l9-9"/></svg></div><h3>Save for the trip.</h3><p>Set a goal, put money aside and see what’s still available. Your savings stay separate from everyday expenses.</p></article>
+</div>
+<div class="extra"><div><b>01　Monthly budgets</b><p>Set a spending limit for the month or just for food, transport or anything else.</p></div><div><b>02　Multiple wallets</b><p>Track cash and UPI purchases separately. You record each payment, without linking a bank.</p></div><div><b>03　Monthly recap</b><p>Look back at income, expenses and your biggest spending category. Export transactions as a CSV file.</p></div></div></section><section class="install" id="install"><div class="split wrap"><div><div class="eyebrow"><span class="dot"></span>Get the app</div><h2>One tap away.</h2><p>Keep Broke Student on your home screen. Install it from your browser for free, or just open it here.</p><button class="btn" id="native" hidden style="display:none">Install Broke Student ↓</button> <a class="btn" href="/?open=1">Open in browser ↗</a></div>
+<div class="guide"><div class="tabs" role="group" aria-label="Choose your device"><button>Android</button><button>iPhone / iPad</button><button>Desktop</button></div>
+<ol aria-live="polite" id="steps"></ol></div></div></section>
+<section class="block wrap" id="faq"><div class="faq"><h2>Good to know.</h2>
+<details><summary>Can I use it for free?</summary><p>Yes. Choose Try for free to start as a guest without an account. If you already have a Broke Student account, use Open app to sign in.</p></details>
+<details><summary>Where are my guest records saved?</summary><p>They stay in this browser on this device. Anyone using the same browser profile can see them. Clearing browser data can erase them. Installed apps may have separate storage, so choose where to use it before adding records.</p></details>
+<details><summary>Does the app move my money?</summary><p>No. Wallets and savings goals help you keep track of money you manage yourself. Recording a payment or withdrawal doesn’t change your bank balance.</p></details>
+<details><summary>What happens to receipt photos?</summary><p>The scanner reads images on your device. Review the suggested entries before saving them. The first scan needs an internet connection to load the reader.</p></details>
+<details><summary>How do I get started?</summary><p>Set your starting balance in Settings, add a purchase with the plus button and choose a monthly limit in Budgets. As you log expenses, Insights will show your spending patterns.</p></details></div></section>
+</main><footer class="wrap"><a href="#top" class="logo"><img src="/icon192.png" alt="">Broke Student</a><a href="/?open=1">Open app ↗</a></footer>
+<script>
+const nativeButton=document.getElementById('native')
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/offline-sw.js',{updateViaCache:'none'}).catch(()=>{})
+addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault()
+ nativeButton.hidden=false;nativeButton.style.display=''
+ nativeButton.onclick=async()=>{nativeButton.style.display='none';await event.prompt()}
+})
+const help=[
+ ['Open this page in Chrome on Android.','Tap the three dots and choose Add to Home screen.','Choose Install or Create shortcut, then confirm.'],
+ ['Open this page in Safari.','Tap Share and choose Add to Home Screen.','Turn on Open as Web App if shown, then tap Add.'],
+ ['Open this page in Chrome or Edge.','Select the install icon in the address bar if available.','Confirm Install. If the option is missing, bookmark the page or use Open in browser.']
+]
+const buttons=[...document.querySelectorAll('.tabs button')]
+function choose(i){
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+ document.getElementById('steps').innerHTML=help[i].map(t=>'<li>'+t+'</li>').join('')
+}
+buttons.forEach((b,i)=>b.onclick=()=>choose(i))
+choose(/Android/i.test(navigator.userAgent)?0:/iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?1:2)
+</script></body></html>
