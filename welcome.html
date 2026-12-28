@@ -1,119 +1,218 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Broke Student — Your student budget, sorted</title>
+<title>Broke Student — Will your money last the month?</title>
 <meta property="og:title" content="Broke Student — Where did my money go?"><meta property="og:description" content="Track expenses, set budgets and find out how long your money could last. Try it free."><meta property="og:image" content="https://broke-student.vercel.app/icon512.png"><meta property="og:type" content="website">
 <meta name="description" content="Track every chai, split your spending into budgets and see how long your money could last. Try Broke Student free in your browser.">
-<meta name="theme-color" content="#050607"><link rel="icon" href="/icon192.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon180.png">
+<meta name="theme-color" content="#041411"><link rel="icon" href="/icon192.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon180.png">
 <style>
 @font-face{font-family:Display;src:url(/bricolage-grotesque.woff2);font-weight:200 800;font-display:swap}
 @font-face{font-family:Sans;src:url(/dm-sans.woff2);font-weight:100 1000;font-display:swap}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;color:#191916;background:#faf9f2;font:17px/1.5 Sans,Arial,sans-serif;--ink:#191916;--mint:#a4f4cc;--sun:#ffcf49;--pink:#ffaccc;--purple:#c6b5ff}
-button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}button{background:none;border:0;padding:0}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #8261e4;outline-offset:5px}
-.wrap{width:min(1180px,90%);margin:auto}header,nav,.logo,.actions,.btn,footer,.between{display:flex;align-items:center}header,footer,.between{justify-content:space-between}header{height:96px;border-bottom:1px solid #19191625}
-.logo{font:800 26px Display,Arial,sans-serif;letter-spacing:-1.2px;gap:10px}.logo img{width:39px;border-radius:12px}nav{gap:40px;font-size:15px;font-weight:650}nav a:hover{text-decoration:underline;text-underline-offset:6px}
-.btn{display:inline-flex;justify-content:center;background:var(--ink);color:white;font-weight:700;padding:15px 25px;border:2px solid var(--ink);border-radius:40px;gap:12px;transition:.2s;white-space:nowrap}.btn:hover{transform:translateY(-3px);box-shadow:0 4px var(--ink);background:#33332c}.small{font-size:15px;padding:10px 22px}.outline{background:transparent;color:var(--ink)}.outline:hover{background:white}
-svg{display:block;flex:none}.ic{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.hero{display:grid;grid-template-columns:52% 48%;align-items:center;padding:65px 0 75px}
-.eyebrow{display:flex;gap:10px;align-items:center;font-size:13px;letter-spacing:1.5px;font-weight:800;text-transform:uppercase}.dot{width:11px;height:11px;border-radius:50%;background:#1dc789;border:1.6px solid}
-h1,h2,h3{font-family:Display,Arial,sans-serif;letter-spacing:-.055em;line-height:.99;margin:0;font-weight:800}h1{margin:26px 0 37px;font-size:clamp(70px,7.1vw,94px);line-height:.98}
-.mark{position:relative;white-space:nowrap}.mark svg{width:100%;position:absolute;bottom:-12%;left:0;z-index:-1}
-p{margin:0}.intro{color:#494944;font-size:20px;max-width:470px;letter-spacing:-.35px}.actions{gap:13px;margin-top:32px;flex-wrap:wrap}.primary{background:var(--sun);color:var(--ink);box-shadow:3px 4px var(--ink)}.primary:hover{background:#ffdc73;box-shadow:4px 6px var(--ink)}.hint{font-size:14px;color:#61615a;margin-top:18px}
-.stage{position:relative;isolation:isolate;aspect-ratio:1/1.04;container-type:inline-size;user-select:none}
-.phone{position:absolute;top:1.5%;left:25%;width:51%;height:99%;background:#101014;color:#fff;border:1.25cqw solid #141413;box-shadow:0 0 0 .32cqw #5e5c62,inset 0 0 0 .2cqw #ffffff26,1cqw 2cqw 0 #191818,2cqw 5cqw 6cqw #36216245;border-radius:7cqw;transform:rotate(7deg);padding:2cqw 2.2cqw;font:500 2.25cqw/1.3 Sans,Arial,sans-serif;overflow:hidden}
-.bar{display:flex;justify-content:space-between;align-items:center;padding:0 2cqw;font-size:1.85cqw;font-weight:800}.notch{width:13cqw;height:3.5cqw;background:#000;border-radius:3cqw}.brand{display:flex;gap:1cqw;align-items:center;font-size:3.2cqw;font-weight:800;letter-spacing:-.14cqw;margin:2.4cqw 0 4cqw}.brand img{width:4.5cqw;border-radius:1cqw}.brand b{margin-left:auto}
-.shortcuts{display:flex;gap:.75cqw;margin:2.8cqw 0}.shortcuts i{flex:1;padding:1.3cqw 0;border-radius:1.5cqw;background:#212126;text-align:center;font:600 1.6cqw Sans,Arial}.shortcuts b{display:block;color:#66dbad;font-size:3cqw;margin-bottom:.5cqw}
-.screen{background:#1c1c21;border-radius:3cqw;padding:2.2cqw;margin:1.5cqw 0}.balance{font-size:5.5cqw;font-weight:750;letter-spacing:-.25cqw;margin:.65cqw 0}.chart{width:100%;margin-top:2cqw}.muted{color:#b6b6be;font-size:1.8cqw}.expense{display:flex;align-items:center;gap:1.2cqw;margin-top:1.9cqw}.expense>span{margin-left:auto;color:#ff989e}.expense i{border-radius:50%;background:#36343d;padding:1cqw;font-style:normal}.dock{display:flex;align-items:center;justify-content:space-around;font-size:1.75cqw;margin-top:.6cqw}.dock b{font-size:4cqw;background:#63d9ab;color:#101014;width:6cqw;text-align:center;border-radius:50%;line-height:6cqw}
-.strip{border-block:2px solid;background:var(--mint);padding:20px 0;overflow:hidden}.strip div{display:flex;align-items:center;justify-content:space-evenly;gap:24px;width:max(100%,1060px);font:750 23px Display,Arial;letter-spacing:-.8px}.strip b{font-size:25px}
-section.block{padding:105px 0}h2{font-size:clamp(46px,5.3vw,77px);max-width:880px;margin:20px 0 46px}h3{font-size:34px;margin-bottom:14px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.feature{border:2px solid;padding:30px;border-radius:27px;background:var(--bg);box-shadow:3px 4px var(--ink)}.art{height:178px;display:grid;place-items:center;position:relative;margin-bottom:24px}.art svg{width:100%;height:100%;position:absolute;transition:.3s}.feature:hover svg{transform:rotate(-4deg) scale(1.05)}.feature p{font-size:16px}
-.extra{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:60px}.extra b{font:750 23px Display,Arial;letter-spacing:-.8px}.extra p{font-size:16px;color:#55554c;margin-top:10px}
-.install{background:var(--ink);color:white;padding:85px 0}.split{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7%}.install h2{margin:14px 0 20px}.install p{color:#d5d4ce}.install .btn{margin-top:25px;background:var(--sun);color:var(--ink)}
-.guide{background:#faf9f2;color:var(--ink);border-radius:24px;padding:30px}.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{border-radius:22px;font-size:15px;font-weight:700;padding:8px 14px;border:1px solid #19191644}.tabs [aria-pressed=true]{background:var(--purple);border-color:var(--ink)}
-ol{padding-left:24px;margin:22px 0 0}li{padding:5px 0 5px 7px}li::marker{font-weight:bold}
-details{border-top:1px solid #19191666;padding:21px 0}summary{list-style:none;cursor:pointer;font:700 22px Display,Arial;letter-spacing:-.6px}summary::-webkit-details-marker{display:none}summary:after{content:'+';float:right}details[open] summary:after{content:'−'}details p{margin:15px 30px 0 0;max-width:650px;color:#53534f}.faq{max-width:870px;margin:auto}footer{border-top:1px solid;padding:35px 0;font-size:15px;font-weight:650}
-@media(max-width:1000px){.hero{grid-template-columns:51% 49%}h1{font-size:7.2vw}.intro{font-size:18px}.btn{padding:12px 17px;font-size:15px}.feature{padding:22px}.cards{gap:14px}h3{font-size:28px}.guide{padding:22px}}
-@media(max-width:800px){nav{display:none}header{height:76px}.logo{font-size:21px;gap:7px}.logo img{width:32px}.hero{display:flex;flex-direction:column;text-align:center;padding:51px 0}.eyebrow{justify-content:center;font-size:11px}.stage{width:min(96%,485px);margin:47px auto 0}h1{font-size:min(13.6vw,85px);margin:20px auto 30px}.actions{justify-content:center;margin-top:24px}.intro{font-size:17px;margin:auto}.small{font-size:13px;padding:9px 15px}.strip div{min-width:0;width:auto;flex-wrap:wrap;gap:12px;font-size:17px}.strip b{font-size:17px}.strip div>*:nth-child(n+6){display:none}.cards,.extra,.split{grid-template-columns:1fr;gap:22px}.feature{padding:26px}.extra{margin-top:42px}section.block,.install{padding:68px 0}.block h2{text-align:center;margin:18px auto 35px}.install h2{text-align:left}.install .eyebrow{justify-content:flex-start}.guide{margin-top:16px}.tabs button{font-size:14px;padding:8px 11px}.art{height:146px;margin-bottom:18px}summary{font-size:19px}.hint{font-size:13px}}
-@media(max-width:440px){.actions{gap:9px}.actions .btn{font-size:14px;gap:6px;padding:12px 15px}.strip div{font-size:14px;gap:7px}.hint{margin-top:15px}.logo{font-size:19px}.guide{padding:17px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
-body{background:#050607;color:#f6f7fa;--ink:#f6f7fa;--mint:#77f4cf;--sun:#7af4d0;--purple:#87efd5;overflow-x:clip}
-.wrap{width:min(1140px,88%)}header{height:76px;border-color:#ffffff20;position:relative;z-index:3}
-.logo{font:750 23px Sans,Arial;letter-spacing:-1.1px}.logo img{width:34px;border-radius:10px}
-nav{color:#c6c9cf;font-size:14px;font-weight:500}.btn,.btn:hover{box-shadow:none;border:1px solid transparent;background:white;color:#090a0d;font-weight:650;font-size:16px;padding:15px 25px}.btn:hover{background:#dffdf6;transform:translateY(-2px)}
-.small{padding:9px 18px;font-size:14px}.outline,.outline:hover{background:#ffffff09;color:#fff;border-color:#ffffff48}.outline:hover{background:#ffffff18}
-.primary{background:#85f7d5}.primary:hover{background:#a8ffe6;box-shadow:0 0 34px #43f8bc35}
-h1,h2,h3{font-family:Sans,Arial;letter-spacing:-.068em;font-weight:700}
-.hero{position:relative;grid-template-columns:53% 47%;padding:66px 0 94px;min-height:min(820px,calc(100svh - 76px))}
-.hero>div:first-child{position:relative;z-index:1}.hero a{pointer-events:auto}
-.eyebrow{color:#90ebd0;font-size:13px;letter-spacing:1.9px;font-weight:600}.dot{width:7px;height:7px;border:0;box-shadow:0 0 13px #56f7c2;background:#82f6cd}
-h1{font-size:clamp(60px,7.3vw,99px);line-height:1.01;margin:24px 0 26px}
-.mark{background:linear-gradient(110deg,#c1ffe5,#6ae0c7 55%,#84bdfa);background-clip:text;-webkit-background-clip:text;color:transparent}
-.intro{color:#b6bac2;max-width:450px;font-size:20px;line-height:1.55}.hint{color:#9298a3;font-size:13px}
-main{overflow:clip}.stage{aspect-ratio:1/.995;isolation:auto;perspective:1000px;perspective-origin:50% 44%;transform-style:preserve-3d}
-.stage:before,.stage:after{content:"";position:absolute;pointer-events:none}
-.stage:before{inset:-32% -46%;background:radial-gradient(ellipse 32% 40% at 60% 35%,#38b6aa66,transparent),radial-gradient(ellipse 33% 42% at 43% 68%,#3468d264,transparent),radial-gradient(ellipse 52% 55% at 53% 50%,#132a396b,transparent);transform:translateZ(-75px)}
-.stage:after{left:13%;bottom:-12%;width:76%;height:10%;background:radial-gradient(ellipse,#64d6e44a,transparent 67%);filter:blur(10px);transform:translateZ(-40px)}
-.device{position:absolute;inset:-3% 24.3%;transform-style:preserve-3d;transform:rotateX(var(--rx,5deg)) rotateY(var(--ry,-22deg)) rotateZ(var(--rz,8deg));will-change:transform}
-.rim,.phone{position:absolute;inset:0;width:auto;height:auto;border-radius:8.2cqw}
-.rim{background:linear-gradient(165deg,#10151b 1%,#d1e1ed 4%,#6c818a 7%,#162027 17%,#8fa7b7 35%,#364558 62%,#cde2ef 89%,#29313a 95%,#7d91a1);transform:translateZ(calc(var(--depth)*-.19cqw))}
-.rim:first-child{box-shadow:0 0 .22cqw #cfedff,0 3cqw 6cqw #0007}
-.key{position:absolute;left:-.2cqw;width:2.7cqw;height:9cqw;top:30%;border-radius:1cqw;background:linear-gradient(90deg,#1b232b,#95a5b3 45%,#617079);transform:translate3d(-50%,0,-2cqw) rotateY(-90deg);box-shadow:0 0 .45cqw #000,inset 0 0 .3cqw white}
-.key.down{top:40%}.key.mute{top:19%;height:4cqw}
-.phone{transform:translateZ(.1cqw);border:1.15cqw solid #050508;box-shadow:0 0 0 .21cqw #8a9ba8,0 0 0 .48cqw #3c4953,0 0 0 .58cqw #d4ebf8,inset 0 0 0 .1cqw #ffffff4a;background:linear-gradient(165deg,#1e2329,#0c0d10 32%);padding:2.2cqw 2.1cqw}
-.phone:after{content:"";position:absolute;inset:0;background:linear-gradient(116deg,transparent 20%,#ffffff12 39%,#ffffff04 40%,transparent 51%);background-size:180% 100%;background-position:var(--shine,30%) center;pointer-events:none}
-.phone:before{content:"";position:absolute;bottom:1.05cqw;left:34%;width:32%;height:.55cqw;background:white;border-radius:1cqw}
-.brand{margin:2.7cqw 0 4.3cqw}.screen{background:#1a1c21;border:.12cqw solid #ffffff16}.balance{letter-spacing:-.2cqw}.chart{filter:drop-shadow(0 0 1.1cqw #68e6b42b)}.dock{margin-top:2.1cqw}.ribbons{position:absolute;inset:-18% -57%;width:212%;height:136%;transform:translateZ(-35px);pointer-events:none}
-.strip{display:none}.block{border-top:1px solid #ffffff1f}.block .eyebrow{justify-content:center}.block h2{text-align:center;margin:18px auto 55px}
-.feature{background:linear-gradient(155deg,#1c1e23,#101113 65%);border:1px solid #ffffff1a;box-shadow:none;overflow:hidden;padding:28px 28px 36px}.feature p,.extra p,details p{color:#b2b5bc}.feature h3{font-size:31px;letter-spacing:-1.4px}.art{margin:-28px -28px 28px;height:230px;background:radial-gradient(ellipse at 50% 90%,var(--light),transparent 75%);perspective:750px}
-.art>div{width:73%;padding:18px 20px;border-radius:22px;background:linear-gradient(135deg,#ffffff21,#08090d8f);border:1px solid #ffffff38;box-shadow:0 20px 35px #0006;transform:rotateY(-14deg) rotateX(10deg) rotate(-6deg);transition:transform .6s;font-size:14px}
-.art>div b{font-size:30px;letter-spacing:-1.5px;display:block}.art>div small{color:#e3e3e5}.feature:hover .art>div{transform:rotate(0) scale(1.04)}.art .receipt{border-radius:5px;color:#15161c;background:#f5f5f5;width:58%;transform:rotate(8deg);font-family:monospace}.receipt span{display:block;border-top:1px dashed #888;padding-top:8px;margin-top:8px}.receipt:after{content:"";position:absolute;inset:50% -12% auto;height:3px;background:#7bffe2;box-shadow:0 0 12px 3px #00dda9;animation:scan 3s ease-in-out infinite alternate}
-@keyframes scan{from{top:15%}to{top:85%}}
-.bars{display:flex;gap:5%;height:66px;align-items:end;margin-top:14px}.bars i{flex:1;border-radius:5px;background:linear-gradient(#acbeff,#8287ff44)}
-.art .fund{transform:rotateY(14deg) rotateX(8deg) rotate(5deg)}.fund progress{accent-color:#fcad87;width:100%;display:block;margin:14px 0 8px}
-.extra b{font-family:Sans,Arial;font-size:21px}.install{background:radial-gradient(ellipse at 10% 110%,#16483f,transparent 70%),#0b1116}.guide{background:#161a1e;color:#fff;border:1px solid #ffffff25}.tabs button{border-color:#ffffff38}.tabs [aria-pressed=true],.install .btn{color:#0b1013}details,footer{border-color:#ffffff38}summary{font-family:Sans,Arial;font-weight:600}
-@media(max-width:1050px){.hero{min-height:0}.intro{font-size:17px;max-width:375px}.btn{padding:12px 16px;font-size:14px}.feature{padding:20px}.art{margin:-20px -20px 22px;height:195px}.art>div{padding:14px;font-size:12px}.art>div b{font-size:23px}.feature h3{font-size:25px}.extra b{font-size:18px}}
-@media(max-width:800px){.hero{padding:45px 0 72px}.stage{width:min(96%,450px);margin-top:48px;aspect-ratio:1/1.08}.device{inset:1% 24.3%}.hero>div:first-child{pointer-events:auto}h1{font-size:min(14.3vw,84px);margin:18px 0 22px}.intro{max-width:440px}.eyebrow{font-size:11px}.small{padding:9px 14px;font-size:13px}.logo{font-size:19px}.hint{font-size:12px}.actions{margin-top:23px}.feature{padding:28px}.art{margin:-28px -28px 24px;height:220px}.art>div{max-width:260px;padding:19px}.feature h3{font-size:29px}.art .receipt{max-width:200px}.extra{gap:32px}.extra b{font-size:22px}.strip{display:none}.guide{padding:19px}header{height:67px}.block h2{margin-bottom:32px}.tabs button{padding:9px 11px}}
-@media(max-width:380px){.wrap{width:92%}.logo{font-size:17px}.actions .btn{padding:11px 12px;font-size:13px}.hero{padding-top:34px}.intro{font-size:16px}.tabs button{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.receipt:after{animation:none}.device{will-change:auto}.art>div{transition:none}}</style></head><body id="top">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
-<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol></defs></svg>
-<header class="wrap"><a href="#top" class="logo"><img src="/icon192.png" alt="">Broke Student</a><nav><a href="#features">Features</a><a href="#install">Get the app</a><a href="#faq">FAQ</a></nav><a class="btn small" href="/?open=1">Open app <svg class="ic" style="transform:rotate(-45deg)"><use href="#arrow"/></svg></a></header>
-<main><section class="hero wrap">
-<div><div class="eyebrow"><span class="dot"></span> Student expense tracker</div>
-<h1>Every rupee.<br><span class="mark">In focus.</span></h1>
-<p class="intro">Track your spending, set money aside and see how long your balance could last.</p>
-<div class="actions"><a class="btn primary" href="/?guest=1">Try for free <svg class="ic"><use href="#arrow"/></svg></a><a class="btn outline" href="#install"><svg class="ic"><use href="#download"/></svg>Get the app</a></div>
-<p class="hint">No sign-up needed. Guest records stay in this browser.</p></div>
-<div class="stage" role="img" aria-label="Example Broke Student dashboard with ₹8,450 total, ₹6,450 available and ₹2,000 saved">
-<svg class="ribbons" viewBox="0 0 1080 720" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="arc"><stop stop-color="#539dff" stop-opacity="0"/><stop offset=".31" stop-color="#80b4ff"/><stop offset=".65" stop-color="#93ffed"/><stop offset="1" stop-color="#40cdb3" stop-opacity="0"/></linearGradient><filter id="soft"><feGaussianBlur stdDeviation="9"/></filter></defs><g fill="none" stroke="url(#arc)" transform="rotate(-29 540 360)"><ellipse cx="540" cy="360" rx="422" ry="139" opacity="0.77" stroke-width="1.8"/><ellipse cx="540" cy="360" rx="418" ry="141" opacity="0.208" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="414" ry="143" opacity="0.196" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="410" ry="145" opacity="0.184" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="406" ry="147" opacity="0.172" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="402" ry="149" opacity="0.16" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="398" ry="151" opacity="0.148" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="394" ry="153" opacity="0.136" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="390" ry="155" opacity="0.124" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="386" ry="157" opacity="0.112" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="382" ry="159" opacity="0.1" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="378" ry="161" opacity="0.088" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="374" ry="163" opacity="0.07599999999999998" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="370" ry="165" opacity="0.064" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="366" ry="167" opacity="0.05199999999999999" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="362" ry="169" opacity="0.04000000000000001" stroke-width="0.8"/><ellipse cx="540" cy="360" rx="422" ry="139" stroke-width="15" filter="url(#soft)" opacity=".42"/></g></svg><div class="device"><div class="rim" style="--depth:20"></div><div class="rim" style="--depth:19"></div><div class="rim" style="--depth:18"></div><div class="rim" style="--depth:17"></div><div class="rim" style="--depth:16"></div><div class="rim" style="--depth:15"></div><div class="rim" style="--depth:14"></div><div class="rim" style="--depth:13"></div><div class="rim" style="--depth:12"></div><div class="rim" style="--depth:11"></div><div class="rim" style="--depth:10"></div><div class="rim" style="--depth:9"></div><div class="rim" style="--depth:8"></div><div class="rim" style="--depth:7"></div><div class="rim" style="--depth:6"></div><div class="rim" style="--depth:5"></div><div class="rim" style="--depth:4"></div><div class="rim" style="--depth:3"></div><div class="rim" style="--depth:2"></div><div class="rim" style="--depth:1"></div><i class="key"></i><i class="key down"></i><i class="key mute"></i>
-<div class="phone"><div class="bar">9:41<span class="notch"></span> ▮▮▮ ◼</div>
-<div class="brand"><img src="/icon192.png" alt="">Broke Student <b>☼</b></div>
-<div class="between"><span>All wallets ⌄</span><span>‹　 April 2026　 ›</span></div>
-<div class="shortcuts"><i><b>▦</b>Calendar</i><i><b>↗</b>Insights</i><i><b>◎</b>Goals</i><i><b>▤</b>Recap</i></div>
-<div class="screen"><div class="between">Total balance <span class="muted">More ›</span></div><div class="balance">₹8,450.00</div><div class="muted">Available ₹6,450 · Reserved ₹2,000</div>
-<svg class="chart" viewBox="0 0 240 81"><defs><linearGradient id="green" x2="0" y2="1"><stop stop-color="#5ae5af" stop-opacity=".45"/><stop offset="1" stop-color="#5ae5af" stop-opacity="0"/></linearGradient></defs><path d="M0 61L23 57 34 42 51 47 74 40 87 50 101 44 120 21 136 29 157 21 178 35 205 28 232 8V81H0" fill="url(#green)"/><path d="M0 61L23 57 34 42 51 47 74 40 87 50 101 44 120 21 136 29 157 21 178 35 205 28 232 8" stroke="#63e6b4" stroke-width="3" stroke-linejoin="round" fill="none"/><circle cx="232" cy="8" r="5" fill="#63e6b4"/></svg>
-<div class="between muted"><span>1 Apr</span><span>15 Apr</span><span>30 Apr</span></div></div>
-<div class="screen"><div class="between">Transactions <span class="muted">All ⌄</span></div><div class="expense"><i>🍜</i> Canteen lunch <span>−₹120</span></div><div class="expense"><i>🚕</i> Auto ride <span>−₹65</span></div></div>
-<div class="dock">Home　 Activity <b>+</b> Budgets　 More</div></div>
-</div></div></section>
-
-<section class="block wrap" id="features"><div class="eyebrow"><span class="dot"></span>Inside the app</div><h2>Make it to month-end.</h2>
-<div class="cards">
-<article class="feature" style="--bg:#ffdc86"><div class="art" aria-hidden="true" style="--light:#167665"><div class="receipt">CAMPUS CAFÉ<span>Chai × 2　 ₹40<br>Toast　　　₹60</span><span>Total　　 ₹100</span></div></div><h3>Scan the bill.</h3><p>Drop in a receipt or payment screenshot. Check the amounts, fix anything the scanner missed, then save.</p></article>
-<article class="feature" style="--bg:#cabbff"><div class="art" aria-hidden="true" style="--light:#424694"><div>Daily spending<b>₹184.50</b><div class="bars"><i style="height:56%"></i><i style="height:35%"></i><i style="height:80%"></i><i style="height:58%"></i><i style="height:100%"></i><i style="height:76%"></i><i style="height:50%"></i><i style="height:31%"></i><i style="height:69%"></i><i style="height:44%"></i></div></div></div><h3>Spot the pattern.</h3><p>See where your money went and compare the same days last month. Check your Broke Prediction for an estimate of how long your balance could last.</p></article>
-<article class="feature" style="--bg:#ffbdd6"><div class="art" aria-hidden="true" style="--light:#97432e"><div class="fund">Trip fund<b>₹6,400</b><progress value="64" max="100"></progress><small>64% of ₹10,000</small></div></div><h3>Save for the trip.</h3><p>Set a goal, put money aside and see what’s still available. Your savings stay separate from everyday expenses.</p></article>
+*{box-sizing:border-box}
+:root{--mint:#79f0c0;--ink:#061913;--paper:#f5f7f1;--accent:#16ce93;color-scheme:dark}
+body{margin:0;font:17px/1.5 Sans,Arial,sans-serif;background:#03120f;color:var(--paper)}
+h1,h2,h3,p{margin:0}a,button{color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+button{border:0;background:none;padding:0}
+:focus-visible{outline:3px solid #579aff;outline-offset:4px}
+svg{display:block;width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.wrap{width:min(89%,1240px);margin:auto}
+header,footer,.logo,nav,.btn,.between,.expense,.status,.app,.row,.controls,.steps{display:flex;align-items:center}
+header,footer,.between,.status,.app,.controls,.steps{justify-content:space-between}
+header{height:clamp(72px,10svh,100px);position:absolute;inset:0 0 auto;z-index:5}
+.logo{font:800 24px Display,Arial,sans-serif;letter-spacing:-1.25px;gap:9px}
+.logo img{width:36px;border-radius:11px}
+nav{gap:38px;font-size:15px;font-weight:500;color:#ecf3f0}
+nav a:hover,footer a:hover{color:var(--mint)}
+.btn{display:inline-flex;gap:14px;justify-content:center;font-size:16px;font-weight:700;padding:15px 26px;border-radius:50px;background:var(--mint);color:var(--ink);transition:background .2s,transform .2s}
+.btn:hover{background:#adffda;transform:translateY(-2px)}
+header .btn{background:#ffffff0a;color:white;border:1px solid #ffffff55;padding:10px 19px;font-size:14px;gap:9px}
+header .btn:hover{background:#ffffff20}
+header svg{transform:rotate(-45deg)}
+h1,h2{font:550 clamp(56px,min(7.3vw,10svh),116px)/.99 Display,Arial,sans-serif;letter-spacing:-.06em}
+em{font:italic 1.09em/.98 'Times New Roman',serif;letter-spacing:-.056em;color:#a3f3d4}
+h1 em,h2 em{display:block}
+#story{height:500svh;position:relative}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;--lift:0;--shade:0;--move:0;--fade:1}
+.land{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:-3;transform:scale(calc(1 + .13 * var(--move)))}
+.stage:before,.stage:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-2}
+.stage:before{background:linear-gradient(180deg,#00110c11 25%,#0317105e 51%,transparent 75%,#01100b99)}
+.stage:after{background:linear-gradient(100deg,#02110ff7 15%,#061815bb 66%,#001a12aa);opacity:var(--shade)}
+.intro{position:absolute;text-align:center;top:clamp(90px,15svh,190px);width:100%;opacity:var(--fade);transform:translateY(calc(-20svh * var(--lift)))}
+.intro p,.end p{margin:2.3svh auto 3svh;font-size:clamp(16px,1.32vw,21px);color:#e0ede7;letter-spacing:-.025em;max-width:92%}
+.scroll{position:absolute;left:5.5%;bottom:5%;font-size:13px;letter-spacing:.02em;gap:12px;opacity:var(--fade)}
+.scroll svg{border:1px solid #ffffff80;border-radius:100%;padding:7px;width:34px;height:34px;transform:rotate(90deg)}
+/* A single device stays in view across each chapter. */
+.rig{position:absolute;top:60%;left:50%;width:clamp(310px,min(31vw,47svh),480px);transform:translate(-50%,0);pointer-events:none;container-type:inline-size}
+.phone{width:100%;aspect-ratio: .485;padding:1.15%;border-radius:15.4cqw;position:relative;background:linear-gradient(110deg,#6b746f,#eff6f4 9%,#828a85 22%,#eceeed 52%,#575851 78%,#e8eae5);box-shadow:0 0 0 1px #333,0 0 0 2px #b9c4bf,0 16px 70px #0007}
+.phone:before,.phone:after{content:"";position:absolute;top:23%;right:100%;width:1.3%;height:7%;background:linear-gradient(90deg,#515453,#d2d6d3,#727977);border-radius:2px;box-shadow:0 18cqw #9ba29e}
+.phone:after{left:100%;height:12%;top:32%;box-shadow:none}
+.glass{height:100%;border:2.15cqw solid #050605;border-radius:14.4cqw;background:linear-gradient(130deg,#ffffff09,transparent 35%),#111215;overflow:hidden;font:500 4.2cqw/1.35 Sans,Arial,sans-serif;letter-spacing:-.03em;color:white;padding:0 4.4cqw;position:relative}
+.status{padding:3.3cqw 4cqw 5cqw;font-size:4cqw;font-weight:700}
+.status span{position:absolute;left:34%;width:32%;height:7.8cqw;background:black;border-radius:10cqw}
+.status span:after{content:"";position:absolute;right:8%;top:31%;width:2.8cqw;height:2.8cqw;background:radial-gradient(#101f38,#09090d);border-radius:50%}
+.status svg{width:17cqw;height:5cqw}
+.app{font-weight:800;font-size:5.2cqw;letter-spacing:-.05em;margin-bottom:6cqw}
+.app img{width:6.6cqw;margin-right:2cqw}
+.tile{padding:5cqw;border:1px solid #ffffff15;border-radius:5cqw;background:#1d1e22;margin:3cqw 0}
+.tile:first-child{border-color:#1bc68c60}
+.muted,.tile small{color:#b3b5bb;font-size:3.5cqw}
+.amount{font-size:10cqw;letter-spacing:-.065em;font-weight:700;margin:1cqw 0}
+.chart{width:100%;height:39cqw;margin:4cqw 0 1cqw}
+.tile .between{margin:1.8cqw 0}
+.expense{gap:3cqw;border-top:1px solid #ffffff14;padding:4cqw 0}
+.expense span{margin-left:auto}
+.dock{position:absolute;inset:auto 0 0;background:#202125;padding:4cqw 4cqw 7cqw;font-size:3.3cqw}
+.dock b{background:var(--accent);color:#07140e;font-size:7cqw;width:12cqw;text-align:center;border-radius:50%;line-height:12cqw}
+.pill{position:absolute;border:1px solid #ffffff57;border-radius:19px;background:linear-gradient(120deg,#103227ed,#101f1ec9);box-shadow:0 14px 38px #001e1e40;backdrop-filter:blur(16px);padding:14px 19px 14px 14px;gap:13px;font-size:16px;letter-spacing:-.025em;white-space:nowrap;opacity:var(--fade)}
+.pill small{display:block;font-size:13px;color:#dce8e4}
+.pill i{display:grid;place-items:center;width:43px;height:43px;border-radius:50%;background:#ffe9cd;color:#623c24}
+.pill.left{top:10%;right:96%}.pill.right{top:22%;left:94%}
+.right i{background:#d5f4fb;color:#123653}
+.chapters{position:absolute;left:max(8%,50% - 590px);width:min(42%,565px);top:50%;transform:translateY(-50%)}
+.chapter{display:none}.chapter.active{display:block;animation:enter .38s ease-out both}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}}
+.day,.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;margin-bottom:22px;color:var(--mint)}
+h2{font-size:clamp(46px,5.6vw,90px)}
+.chapter p,.split p{margin-top:24px;color:#c3d2cb;max-width:410px;font-size:clamp(16px,1.4vw,21px);letter-spacing:-.02em}
+.controls{margin-top:44px;max-width:395px}
+.controls button{width:42px;height:42px;border:1px solid #ffffff60;border-radius:100%;display:grid;place-items:center}
+.controls button:hover{background:#fff2}.controls button:first-child{transform:rotate(180deg)}
+#counter{font-size:13px;color:#cadcd3}
+.plan{max-width:390px;margin-top:24px;font-size:16px}
+.plan strong{color:var(--mint)}
+input{width:100%;accent-color:var(--mint);cursor:pointer;margin:9px 0;height:24px}
+.donut{background:conic-gradient(#fe7372 50%,#ffae70 50% 70%,#737bfb 70%);border-radius:50%;width:42cqw;height:42cqw;margin:4cqw auto;display:grid;place-items:center}
+.donut b{display:grid;place-items:center;background:#1d1e22;border-radius:50%;width:68%;height:68%;font-size:5cqw}
+.track{height:2.7cqw;border-radius:3cqw;overflow:hidden;background:#ffffff22;margin:4cqw 0}
+.track div{height:100%;background:var(--accent)}
+[hidden]{display:none!important}
+.block,.install{background:var(--paper);color:var(--ink);padding:clamp(65px,9vw,140px) 0}
+.split,.faq{display:grid;grid-template-columns:1fr 1fr;gap:8%}
+.split p,details p{color:#43534c;font-size:17px}
+.split h2,.faq h2{font-size:clamp(40px,5vw,70px)}
+.split .btn{margin:24px 6px 0 0;background:var(--ink);color:white;font-size:14px}
+.eyebrow{color:#117454}
+.guide{align-self:center}
+.tabs{display:flex;border-bottom:1px solid #14261b33;gap:7%;font-weight:600}
+.tabs button{font-size:15px;padding:12px 0;color:#52645a;border-bottom:2px solid transparent}
+.tabs [aria-pressed=true]{border-color:#12875f;color:#076746}
+ol{padding-left:22px;margin:24px 0 0}
+li{padding:6px;font-size:16px}
+.block{padding-top:0}
+details{border-bottom:1px solid #17201b33;padding:20px 0}
+summary{cursor:pointer;list-style:none;font-weight:600;display:flex;justify-content:space-between;gap:15px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-weight:400}details[open] summary:after{content:"−"}
+details p{margin-top:12px;font-size:16px}
+.end{text-align:center;padding:110px 20px 190px;background:linear-gradient(#03120f 2%,#03120f55 70%),url(month.jpg) center/cover}
+footer{height:94px;font-size:15px}
+@media(max-width:760px){
+  nav{display:none}.logo{font-size:20px;gap:6px}.logo img{width:30px}
+  header .btn{padding:9px 14px;font-size:13px}
+  h1{font-size:clamp(37px,min(12.1vw,7.6svh),70px)}
+  .intro{top:max(84px,15svh)}.intro p{max-width:335px;padding:0 10px;font-size:16px}
+  .intro .btn{padding:13px 23px;font-size:15px}
+  .land{object-position:47% 50%}
+  .rig{width:min(74vw,37svh,340px);top:57%}
+  .pill{font-size:13px;border-radius:13px;padding:8px 11px;gap:7px}
+  .pill i{width:28px;height:28px}.pill small{font-size:11px}
+  .pill.left{right:auto;left:max(-10vw,-60px);top:27%}
+  .pill.right{left:auto;right:max(-10vw,-60px);top:39%}
+  .scroll{display:none}
+  .chapters{left:6%;width:88%;top:5svh;transform:none;text-align:center}
+  h2{font-size:clamp(32px,min(10.4vw,6.1svh),54px)}
+  .chapter p{margin:1.7svh auto 0;font-size:clamp(14px,1.9svh,17px)}
+  .day{font-size:10px;margin-bottom:1.6svh}
+  .controls{margin:2svh auto 0;max-width:280px}.controls button{height:37px;width:37px}
+  .plan{margin:1.4svh auto 0;font-size:14px}.plan input{margin:2px 0}
+  .split,.faq{display:block}.guide,.faq>div{margin-top:30px}
+  .end{padding:80px 0 120px}.end h2{font-size:10vw}
+}
+@media(max-height:600px){
+  header{height:54px}.intro{top:61px}.intro h1{font-size:min(10vw,9svh)}
+  .intro p{margin:10px auto;font-size:14px}.intro .btn{font-size:14px;padding:9px 16px}
+  .chapters{top:3svh}.chapter h2{font-size:7svh}.chapter h2 em{display:inline}
+  .chapter p,.plan,.controls{margin-top:7px}.day{margin-bottom:5px}
+  .rig{width:45svh}.pill,.scroll{display:none}
+}
+@media(min-width:761px) and (max-height:600px){
+  .chapters{top:50%;transform:translateY(-50%)}.chapter h2{font-size:9svh}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+.nojs #story{height:100svh}.nojs .rig{top:65%}.nojs #features,.nojs .guide{display:none}
+</style></head>
+<body id="top" class="nojs">
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 9h1a3.5 3.5 0 0 1 0 7h-1M6 3v2m4-2v2m4-2v2"/></symbol>
+<symbol id="train" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="16" rx="4"/><path d="M5 11h14M9 14h.1m5.9 0h.1M8 18l-3 4m11-4 3 4M9 6h6"/></symbol>
+</defs></svg>
+<header class="wrap"><a href="#top" class="logo"><img src="/icon192.png" alt="">Broke Student</a><nav><a href="#features">How it works</a><a href="#install">Get the app</a><a href="#faq">FAQ</a></nav><a class="btn" href="/?open=1">Open app <svg><use href="#arrow"/></svg></a></header>
+<main>
+<section id="story" aria-label="An example month with Broke Student">
+<div class="stage">
+<img class="land" src="month.jpg" fetchpriority="high" alt="">
+<div class="intro">
+<h1>Will your money <em>last the month?</em></h1>
+<p>Track your spending and see how long your balance could last.</p>
+<a class="btn" href="/?guest=1">Try for free <svg><use href="#arrow"/></svg></a>
 </div>
-<div class="extra"><div><b>01　Monthly budgets</b><p>Set a spending limit for the month or just for food, transport or anything else.</p></div><div><b>02　Multiple wallets</b><p>Track cash and UPI purchases separately. You record each payment, without linking a bank.</p></div><div><b>03　Monthly recap</b><p>Look back at income, expenses and your biggest spending category. Export transactions as a CSV file.</p></div></div></section><section class="install" id="install"><div class="split wrap"><div><div class="eyebrow"><span class="dot"></span>Get the app</div><h2>One tap away.</h2><p>Keep Broke Student on your home screen. Install it from your browser for free, or just open it here.</p><button class="btn" id="native" hidden style="display:none">Install Broke Student ↓</button> <a class="btn" href="/?open=1">Open in browser ↗</a></div>
+<a class="row scroll" href="#features"><svg><use href="#arrow"/></svg>Scroll to explore</a>
+<div class="rig" aria-hidden="true">
+<div class="phone"><div class="glass">
+<div class="status">9:41<span></span><svg viewBox="0 0 64 18" fill="white" stroke="none" style="fill:white;stroke:none"><path d="M1 15v-4h3v4m2 0V8h3v7m2 0V5h3v10m2 0V2h3v13M22 6q9-9 18 0l-2 2q-7-7-14 0m2 2q5-5 10 0l-2 2q-3-3-6 0m1 1q2-2 4 0l-2 3"/><rect x="43" y="4" width="18" height="10" rx="3"/><path d="M62 7h2v4h-2"/></svg></div>
+<div class="app"><span class="row"><img src="/icon192.png" alt="">Broke Student</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></div>
+<div id="home">
+<div class="tile"><div class="between"><b>Total balance</b><small>April</small></div>
+<div class="amount">₹12,000.00</div>
+<svg class="chart" viewBox="0 0 300 126" preserveAspectRatio="none">
+<defs><linearGradient id="green" x2="0" y2="1"><stop stop-color="#15d99c" stop-opacity=".36"/><stop offset="1" stop-color="#15d99c" stop-opacity="0"/></linearGradient></defs>
+<path d="M0 9H300M0 60H300M0 112H300" stroke="#ffffff18" stroke-dasharray="5 6"/>
+<path id="fill" fill="url(#green)" stroke="none"/><path id="line" stroke="#19ce93" stroke-width="3"/><circle id="dot" r="5" fill="#19ce93" stroke="none"/></svg>
+<div class="between muted"><span>1 Apr</span><span>15 Apr</span><span>30 Apr</span></div></div>
+<div class="tile"><b>Transactions</b><div id="rows"></div></div>
+</div>
+<div id="insights" hidden>
+<b>Insights</b>
+<div class="tile"><b>Expenses</b><div class="donut"><b>₹8,500</b></div>
+<div class="between">Food <b>₹4,250</b></div><div class="between">Travel <b>₹1,700</b></div><div class="between">Shopping <b>₹2,550</b></div></div>
+<div class="tile"><b>Broke prediction</b><p>You could reach zero by <strong style="color:var(--mint)">24 Apr</strong>.</p><small>Based on ₹3,500 available and ₹500 per day.</small></div>
+</div>
+<div id="budgets" hidden><b>Budgets</b><div class="tile"><b>Monthly budget</b><div class="amount">₹12,000</div><div class="track"><div style="width:70.83%"></div></div><div class="between"><small>Spent ₹8,500</small>₹3,500 left</div></div><div class="tile"><b>Food</b><div class="amount">₹4,250</div><div class="track"><div style="width:85%"></div></div><small>of ₹5,000</small></div></div>
+<div id="goal" hidden><b>Savings goals</b><div class="tile"><b>Laptop</b><div class="amount">₹900</div><div class="track"><div style="width:3%"></div></div><small>of ₹30,000</small></div><div class="tile"><b>Total balance</b><div class="amount">₹900.00</div><small>Available ₹0 · Reserved ₹900</small></div></div>
+<div class="dock between"><span>Home</span> Activity <b>+</b> Budgets　More</div>
+</div></div>
+<div class="row pill left"><i><svg><use href="#cup"/></svg></i><div><small>Coffee</small><b>−₹150</b></div></div>
+<div class="row pill right"><i><svg><use href="#train"/></svg></i><div><small>Metro</small><b>−₹60</b></div></div>
+</div>
+<div class="chapters" hidden>
+<div aria-live="polite">
+<article class="chapter"><div class="day">April 17 · Example month</div><h2>It’s only <em>the 17th.</em></h2><p>You started with ₹12,000. Coffee, metro rides, shopping and meals added up to ₹8,500. Will the last ₹3,500 cover 13 more days?</p></article>
+<article class="chapter"><div class="day">April 17 · Insights</div><h2>At this rate, <em>April 24.</em></h2><p>You’ve spent ₹500 a day on average. Broke Prediction uses recent spending to estimate when your balance could hit zero.</p></article>
+<article class="chapter"><div class="day">April 18–30 · Budget example</div><h2>What if you <em>spent less?</em></h2><p>Try a different daily spend for the last 13 days. Then set a limit in Budgets.</p>
+<div class="plan"><label class="between" for="spend">Daily spend <b id="daily">₹200</b></label><input type="range" id="spend" min="0" max="500" step="10" value="200"><div class="between">April 30 <strong id="result">₹900 left</strong></div></div></article>
+<article class="chapter"><div class="day">April 30 · Savings goals</div><h2>Something <em>that matters.</em></h2><p id="outcome">At ₹200 a day, you’d have ₹900 left. Set it aside for a laptop and track your progress in Goals.</p></article>
+</div>
+<div class="controls"><button aria-label="Previous chapter"><svg><use href="#arrow"/></svg></button><span id="counter"></span><button aria-label="Next chapter"><svg><use href="#arrow"/></svg></button></div>
+</div>
+</div><div id="features" style="position:absolute;top:20%"></div>
+</section>
+<section class="install" id="install"><div class="split wrap"><div><div class="eyebrow"><span class="dot"></span>Built by a student. For you.</div><h2>One tap away.</h2><p>Keep Broke Student on your home screen. Install it from your browser for free, or just open it here.</p><button class="btn" id="native" hidden style="display:none">Install Broke Student ↓</button> <a class="btn" href="/?open=1">Open in browser ↗</a></div>
 <div class="guide"><div class="tabs" role="group" aria-label="Choose your device"><button>Android</button><button>iPhone / iPad</button><button>Desktop</button></div>
 <ol aria-live="polite" id="steps"></ol></div></div></section>
-<section class="block wrap" id="faq"><div class="faq"><h2>Good to know.</h2>
+<section class="block" id="faq"><div class="faq wrap"><h2>Good to know.</h2><div>
 <details><summary>Can I use it for free?</summary><p>Yes. Choose Try for free to start as a guest without an account. If you already have a Broke Student account, use Open app to sign in.</p></details>
 <details><summary>Where are my guest records saved?</summary><p>They stay in this browser on this device. Anyone using the same browser profile can see them. Clearing browser data can erase them. Installed apps may have separate storage, so choose where to use it before adding records.</p></details>
 <details><summary>Does the app move my money?</summary><p>No. Wallets and savings goals help you keep track of money you manage yourself. Recording a payment or withdrawal doesn’t change your bank balance.</p></details>
 <details><summary>What happens to receipt photos?</summary><p>The scanner reads images on your device. Review the suggested entries before saving them. The first scan needs an internet connection to load the reader.</p></details>
-<details><summary>How do I get started?</summary><p>Set your starting balance in Settings, add a purchase with the plus button and choose a monthly limit in Budgets. As you log expenses, Insights will show your spending patterns.</p></details></div></section>
-</main><footer class="wrap"><a href="#top" class="logo"><img src="/icon192.png" alt="">Broke Student</a><a href="/?open=1">Open app ↗</a></footer>
-<script>
+<details><summary>How do I get started?</summary><p>Set your starting balance in Settings, add a purchase with the plus button and choose a monthly limit in Budgets. As you log expenses, Insights will show your spending patterns.</p></details></div></div></section>
+<section class="end"><h2>It’s only <em>the 17th.</em></h2><p>There’s still time to change the rest of your month.</p>
+<a class="btn" href="/?guest=1">Try for free <svg><use href="#arrow"/></svg></a>
+<p style="font-size:14px">No sign-up needed. Guest records stay in this browser.</p></section>
+</main>
+<footer class="wrap"><a href="#top" class="logo"><img src="/icon192.png" alt="">Broke Student</a><a href="/?open=1">Open app ↗</a></footer><script>
 const nativeButton=document.getElementById('native')
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/offline-sw.js',{updateViaCache:'none'}).catch(()=>{})
 addEventListener('beforeinstallprompt',event=>{
@@ -133,33 +232,100 @@ function choose(i){
 }
 buttons.forEach((b,i)=>b.onclick=()=>choose(i))
 choose(/Android/i.test(navigator.userAgent)?0:/iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?1:2)
-const stage=document.querySelector('.stage'),device=stage.querySelector('.device')
+
+// The demo uses only fictional amounts and never reads app storage.
+const el=s=>document.querySelector(s)
+const stage=el('.stage'),rig=el('.rig'),intro=el('.intro'),chapters=el('.chapters')
+const slides=[...document.querySelectorAll('.chapter')]
 const quiet=matchMedia('(prefers-reduced-motion: reduce)')
-let mx=0,my=0,x=0,y=0,frame=0
+const money=n=>'₹'+Math.abs(n).toLocaleString('en-IN')
+const spend=el('#spend')
+function calculate(){
+ const rate=Number(spend.value),left=3500-13*rate
+ el('#daily').textContent=money(rate)
+ spend.setAttribute('aria-valuetext',money(rate)+' per day')
+ el('#result').textContent=money(left)+(left<0?' short':' left')
+ el('#outcome').textContent=left>0?'At '+money(rate)+' a day, you’d have '+money(left)+' left. Set it aside for a laptop and track your progress in Goals.':
+ 'At '+money(rate)+' a day, '+(left===0?'you’d break even.':'you’d be '+money(left)+' short.')+' Go back and try ₹200 a day to put ₹900 towards a laptop.'
+ el('#goal .amount').textContent=money(Math.max(0,left))
+ el('#goal .track div').style.width=Math.max(0,left)/300+'%'
+ el('#goal .tile:last-child').hidden=left<=0
+ el('#goal .tile:last-child .amount').textContent=money(left)+'.00'
+
+ el('#goal .tile:last-child small').textContent='Available ₹0 · Reserved '+money(Math.max(0,left))
+}
+spend.addEventListener('input',calculate)
+calculate()
+const expenses=[['Coffee',150],['Metro',60],['Lunch',290],['Groceries',1350],['Shopping',2550],['Transport',1640],['Meals',2460]]
+const clamp=x=>Math.max(0,Math.min(1,x))
+const ease=x=>x*x*(3-2*x)
+let current=-2,frame=0,lastCount=-1
+function transactions(n){
+ if(n===lastCount)return
+ lastCount=n
+ let sum=12000,line='M0 18',x=0,y=18
+ for(let i=0;i<n;i++){
+   sum-=expenses[i][1]
+   x=[6,14,24,54,96,132,166][i]
+   y=18+(12000-sum)/100
+   line+=' H'+(x-5)+' L'+x+' '+y
+ }
+ el('#line').setAttribute('d',line)
+ el('#fill').setAttribute('d',line+' V126 H0 Z')
+ el('#dot').setAttribute('cx',x)
+ el('#dot').setAttribute('cy',y)
+ el('#home .amount').textContent=money(sum)+'.00'
+ el('#rows').innerHTML=expenses.slice(0,n).reverse().slice(0,3).map(([name,cost])=>'<div class="expense">'+name+'<span>−'+money(cost)+'</span></div>').join('')+
+ (n<3?'<div class="expense">Income<span style="color:var(--mint)">+₹12,000</span></div>':'')
+}
+let height,width,heroTop,phoneWidth,offset
+function measure(){
+ height=stage.clientHeight
+ width=stage.clientWidth
+ offset=el('#story').offsetTop
+ heroTop=intro.offsetTop+intro.offsetHeight+height*.055
+ phoneWidth=rig.offsetWidth
+ draw()
+}
 function draw(){
  frame=0
- if(quiet.matches){device.removeAttribute('style');return}
- const r=stage.getBoundingClientRect()
- if(r.bottom<0||r.top>innerHeight)return
- x+=(mx-x)*.095;y+=(my-y)*.095
- const scroll=Math.min(1,Math.max(0,(innerHeight*.43-r.top-r.height/2)/(r.height*.89)))
- device.style.setProperty('--rx',5-8*y+scroll*4+'deg')
- device.style.setProperty('--ry',-22+x*11+scroll*38+'deg')
- device.style.setProperty('--rz',8-x*2-scroll*14+'deg')
- device.style.setProperty('--shine',30+40*x+65*scroll+'%')
- if(Math.abs(mx-x)+Math.abs(my-y)>.003)schedule()
+ const progress=Math.min(4,Math.max(0,(scrollY-offset)/height))
+ const i=progress<.78?-1:Math.min(3,Math.floor(progress-.78))
+ const mobile=width<=760
+ const t=quiet.matches?Number(i>=0):ease(clamp(progress/.83))
+ const fade=quiet.matches?1-t:1-ease(clamp(progress/.48))
+ stage.style.setProperty('--fade',fade)
+ stage.style.setProperty('--move',t)
+ stage.style.setProperty('--shade',t)
+ stage.style.setProperty('--lift',t)
+ intro.inert=el('.scroll').inert=fade<.1
+ if(current!==i){
+   current=i
+   chapters.hidden=i<0
+   slides.forEach((s,k)=>s.classList.toggle('active',i===k))
+   ;['home','insights','budgets','goal'].forEach((name,k)=>el('#'+name).hidden=Math.max(i,0)!==k)
+   el('#counter').textContent='0'+(i+1)+'   /   04'
+   el('.controls button:last-child').setAttribute('aria-label',i===3?'Continue to installation':'Next chapter')
+ }
+ const finalWidth=mobile?Math.min(width*.71,height*.36):Math.min(width*.33,height*.407)
+ const targetTop=mobile?Math.max(height*.44,chapters.offsetTop+chapters.offsetHeight+height*.04):height*.08
+ rig.style.top=(heroTop*(1-t)+targetTop*t)+'px'
+ rig.style.left=(50+(mobile?0:23)*t)+'%'
+ rig.style.transformOrigin='top center'
+ rig.style.transform='translateX(-50%) scale('+(1+t*(finalWidth/phoneWidth-1))+')'
+ transactions(Math.round(t*expenses.length))
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
-stage.addEventListener('pointermove',event=>{
- if(event.pointerType!=='mouse')return
- const r=stage.getBoundingClientRect()
- mx=(event.clientX-r.left)/r.width*2-1
- my=(event.clientY-r.top)/r.height*2-1
- schedule()
-})
-stage.addEventListener('pointerleave',()=>{mx=my=0;schedule()})
+function go(k){
+ const top=k<0?0:k===4?el('#install').offsetTop:offset+(k+1)*height
+ window.scrollTo({top,behavior:quiet.matches?'instant':'smooth'})
+}
+el('.controls button').onclick=()=>go(current-1)
+el('.controls button:last-child').onclick=()=>go(current+1)
+document.body.classList.remove('nojs')
 addEventListener('scroll',schedule,{passive:true})
-addEventListener('resize',schedule)
-quiet.addEventListener('change',schedule)
-schedule()
+addEventListener('resize',measure)
+quiet.addEventListener('change',measure)
+document.fonts.ready.then(measure)
+measure()
 </script></body></html>
