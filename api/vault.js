@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import postgres from 'postgres'
 import app from '../dist/server/index.js'
 import {database} from '../database.js'
@@ -14,16 +15,40 @@ function connect(value){
  try{password=decodeURIComponent(raw)}catch{}
  return postgres({...settings,ssl:{ca:supabaseCA,rejectUnauthorized:true,servername:host},username,password,host,port:Number(port),database:'postgres'})
 }
+// Shared across function instances. Store only short-lived hashes and counters.
+async function reserveAttempt(sql,id,ip,action){
+ const now=Math.floor(Date.now()/300000)
+ const digest=value=>createHash('sha256').update(now+':'+value).digest('hex')
+ const kind=['recover','reset'].includes(action)?'recovery':'session'
+ const who=digest(kind+':'+id),source=digest('source:'+ip)
+ const counters=await sql`WITH expired AS (
+  DELETE FROM broke_student.attempts WHERE bucket < ${now-1}
+ )
+ INSERT INTO broke_student.attempts AS t (scope,bucket,attempts)
+ VALUES (${who},${now},1),(${source},${now},1)
+ ON CONFLICT (scope) DO UPDATE SET attempts=t.attempts+1
+ RETURNING scope,attempts`
+ const allowed=counters.every(row=>row.attempts<=(row.scope===who?12:60))
+ // Return slots on success. Do not penalize other accounts on a shared network.
+ async function release(){
+  await sql`UPDATE broke_student.attempts SET attempts=greatest(0,attempts-1)
+   WHERE scope IN (${who},${source})`
+ }
+ return {allowed,release}
+}
 let sql,ready
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store')
  const origin='https://'+req.headers.host
  if(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return res.status(403).json({})
- if(!process.env.DATABASE_URL)return res.status(503).json({error:'Database setup pending'})
+ if(!process.env.DATABASE_URL)return res.status(503).json({error:'Service temporarily unavailable'})
  try{
    const body=typeof req.body==='string'?req.body:JSON.stringify(req.body)
    if(Buffer.byteLength(body)>1500000)return res.status(413).json({})
-   const creating=JSON.parse(body).action==='create'
+   const {id,action,secret}=JSON.parse(body)||{}
+   if(action!=='check'&&(!['create','login','recover','reset','rotate','enroll','save'].includes(action)||
+     ![id,secret].every(s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s))))return res.status(400).json({})
+   const creating=action==='create'
    if(creating){
      const bytes=new TextEncoder().encode(req.headers['x-setup']||'')
      const digest=Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex')
@@ -31,13 +56,21 @@ export default async function handler(req,res){
    }
    sql??=connect(process.env.DATABASE_URL)
    ready??=database((query,values=[])=>sql.unsafe(query,values)).catch(e=>{ready=null;throw e})
-   if(JSON.parse(body).action==='check'){
+   if(action==='check'){
      await ready
      await sql`select 1`
      return res.status(200).json({status:'connected'})
    }
    const run=DB=>app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body}),{DB})
    const db=await ready
+   let attempt
+   if(!creating){
+     attempt=await reserveAttempt(sql,id,req.headers['x-real-ip']||req.socket?.remoteAddress||'unknown',action)
+     if(!attempt.allowed){
+       res.setHeader('Retry-After','300')
+       return res.status(429).json({})
+     }
+   }
    const result=creating?await sql.begin(async tx=>{
      await tx`select pg_advisory_xact_lock(8127391)`
      const rows=await tx`select 1 from broke_student.vaults limit 1`
@@ -45,6 +78,7 @@ export default async function handler(req,res){
      const scoped=await database((q,v=[])=>tx.unsafe(q,v))
      return run(scoped)
    }):await run(db)
+   if(attempt&&result.status!==401)await attempt.release().catch(()=>{})
    res.status(result.status).json(await result.json())
  }catch(e){
    const category = /password authentication|invalid password/i.test(e.message)?'credentials':
@@ -53,7 +87,7 @@ export default async function handler(req,res){
      ['ERR_INVALID_URL','ENOTFOUND','ETIMEDOUT','CONNECT_TIMEOUT','28P01','42501','ECONNREFUSED'].includes(e.code)?e.code:
      e instanceof URIError?'encoding':'setup'
    console.error('Vault setup failed',category)
-   res.status(503).json({error:category})
+   res.status(503).json({error:'Service temporarily unavailable'})
  }
 }
 

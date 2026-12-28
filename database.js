@@ -2,6 +2,7 @@
 export async function database(query){
  await query('CREATE SCHEMA IF NOT EXISTS broke_student')
  await query('CREATE TABLE IF NOT EXISTS broke_student.vaults (id text PRIMARY KEY, proof text NOT NULL, data text NOT NULL, revision integer NOT NULL DEFAULT 1)')
+ await query('CREATE TABLE IF NOT EXISTS broke_student.attempts (scope text PRIMARY KEY, bucket bigint NOT NULL, attempts integer NOT NULL)')
  return {prepare(sql){
    let i=0
    const statement=sql.replace(/\bvaults\b/g,'broke_student.vaults')
