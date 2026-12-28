@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Broke Student — Will your money last the month?</title>
-<meta property="og:title" content="Broke Student — Where did my money go?"><meta property="og:description" content="Track expenses, set budgets and find out how long your money could last. Try it free."><meta property="og:image" content="https://broke-student.vercel.app/icon512.png"><meta property="og:type" content="website">
-<meta name="description" content="Track every chai, split your spending into budgets and see how long your money could last. Try Broke Student free in your browser.">
+<meta property="og:title" content="Broke Student — Will your money last the month?"><meta property="og:description" content="Track expenses, set budgets and find out how long your money could last. Free in your browser."><meta property="og:image" content="https://broke-student.vercel.app/icon512.png"><meta property="og:type" content="website">
+<meta name="description" content="Track spending, set budgets and see how long your money could last. Broke Student is free to use in your browser, with no bank connection required.">
 <meta name="theme-color" content="#041411"><link rel="icon" href="/icon192.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon180.png">
 <style>
 @font-face{font-family:Display;src:url(/bricolage-grotesque.woff2);font-weight:200 800;font-display:swap}
@@ -157,6 +157,19 @@ footer{height:94px;font-size:15px}
   *{animation:none!important;transition:none!important}
 }
 .nojs #story{height:100svh}.nojs .rig{top:65%}.nojs #features,.nojs .guide{display:none}
+.assurance{display:block;margin:12px auto 0;color:#f2fcf7;font-size:14px;font-weight:500;text-shadow:0 1px 5px #00231b}
+.intro{top:clamp(80px,13svh,170px)}
+.intro p{margin-bottom:2.4svh}
+.faq>div{margin-top:-13px}
+.faq details p+p{margin-top:10px}
+.faq details b{font-weight:650;color:var(--ink)}
+@media(max-width:760px){
+ .assurance{font-size:clamp(12px,3.3vw,14px);margin-top:10px}
+ .faq>div{margin-top:18px}
+ .intro{top:max(80px,13svh)}
+}
+@media(max-width:370px){header .btn{padding:8px 10px;gap:5px;font-size:12px}.logo{font-size:18px}}
+@media(max-height:600px){.intro{top:60px}.assurance{margin-top:6px;font-size:12px}}
 </style></head>
 <body id="top" class="nojs">
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -164,7 +177,7 @@ footer{height:94px;font-size:15px}
 <symbol id="cup" viewBox="0 0 24 24"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 9h1a3.5 3.5 0 0 1 0 7h-1M6 3v2m4-2v2m4-2v2"/></symbol>
 <symbol id="train" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="16" rx="4"/><path d="M5 11h14M9 14h.1m5.9 0h.1M8 18l-3 4m11-4 3 4M9 6h6"/></symbol>
 </defs></svg>
-<header class="wrap"><a href="#top" class="logo"><img src="/icon192.png" alt="">Broke Student</a><nav><a href="#features">How it works</a><a href="#install">Get the app</a><a href="#faq">FAQ</a></nav><a class="btn" href="/?open=1">Open app <svg><use href="#arrow"/></svg></a></header>
+<header class="wrap"><a href="#top" class="logo"><img src="/icon192.png" alt="">Broke Student</a><nav><a href="#features">How it works</a><a href="#install">Add to home screen</a><a href="#faq">FAQ</a></nav><a class="btn" href="/?open=1">Open tracker <svg><use href="#arrow"/></svg></a></header>
 <main>
 <section id="story" aria-label="An example month with Broke Student">
 <div class="stage">
@@ -172,7 +185,8 @@ footer{height:94px;font-size:15px}
 <div class="intro">
 <h1>Will your money <em>last the month?</em></h1>
 <p>Track your spending and see how long your balance could last.</p>
-<a class="btn" href="/?guest=1">Try for free <svg><use href="#arrow"/></svg></a>
+<a class="btn" href="/?guest=1">Start tracking <svg><use href="#arrow"/></svg></a>
+<small class="assurance">Free to use · No sign-up · No bank connection</small>
 </div>
 <a class="row scroll" href="#features"><svg><use href="#arrow"/></svg>Scroll to explore</a>
 <div class="rig" aria-hidden="true">
@@ -181,7 +195,7 @@ footer{height:94px;font-size:15px}
 <div class="app"><span class="row"><img src="/icon192.png" alt="">Broke Student</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></div>
 <div id="home" class="opening">
 <div class="tile"><div class="between"><b>Total balance</b><small>April</small></div>
-<div class="amount">₹12,000.00</div><div class="muted start-note">Available ₹12,000 · Reserved ₹0</div>
+<div class="amount">$1,200.00</div><div class="muted start-note">Available $1,200 · Reserved $0</div>
 <svg class="chart" viewBox="0 0 300 126" preserveAspectRatio="none">
 <defs><linearGradient id="green" x2="0" y2="1"><stop stop-color="#15d99c" stop-opacity=".36"/><stop offset="1" stop-color="#15d99c" stop-opacity="0"/></linearGradient></defs>
 <path d="M0 9H300M0 60H300M0 112H300" stroke="#ffffff18" stroke-dasharray="5 6"/>
@@ -191,43 +205,46 @@ footer{height:94px;font-size:15px}
 </div>
 <div id="insights" hidden>
 <b>Insights</b>
-<div class="tile"><b>Expenses</b><div class="donut"><b>₹8,500</b></div>
-<div class="between">Food <b>₹4,250</b></div><div class="between">Travel <b>₹1,700</b></div><div class="between">Shopping <b>₹2,550</b></div></div>
-<div class="tile"><b>Broke prediction</b><p>You could reach zero by <strong style="color:var(--mint)">24 Apr</strong>.</p><small>Based on ₹3,500 available and ₹500 per day.</small></div>
+<div class="tile"><b>Expenses</b><div class="donut"><b>$850</b></div>
+<div class="between">Food <b>$425</b></div><div class="between">Travel <b>$170</b></div><div class="between">Shopping <b>$255</b></div></div>
+<div class="tile"><b>Broke prediction</b><p>You could reach zero by <strong style="color:var(--mint)">24 Apr</strong>.</p><small>Based on $350 available and $50 per day.</small></div>
 </div>
-<div id="budgets" hidden><b>Budgets</b><div class="tile"><b>Monthly budget</b><div class="amount">₹12,000</div><div class="track"><div style="width:70.83%"></div></div><div class="between"><small>Spent ₹8,500</small>₹3,500 left</div></div><div class="tile"><b>Food</b><div class="amount">₹4,250</div><div class="track"><div style="width:85%"></div></div><small>of ₹5,000</small></div></div>
-<div id="goal" hidden><b>Savings goals</b><div class="tile"><b>Laptop</b><div class="amount">₹900</div><div class="track"><div style="width:3%"></div></div><small>of ₹30,000</small></div><div class="tile"><b>Total balance</b><div class="amount">₹900.00</div><small>Available ₹0 · Reserved ₹900</small></div></div>
+<div id="budgets" hidden><b>Budgets</b><div class="tile"><b>Monthly budget</b><div class="amount">$1,200</div><div class="track"><div style="width:70.83%"></div></div><div class="between"><small>Spent $850</small>$350 left</div></div><div class="tile"><b>Food</b><div class="amount">$425</div><div class="track"><div style="width:85%"></div></div><small>of $500</small></div></div>
+<div id="goal" hidden><b>Savings goals</b><div class="tile"><b>Laptop</b><div class="amount">$90</div><div class="track"><div style="width:7.5%"></div></div><small>of $1,200</small></div><div class="tile"><b>Total balance</b><div class="amount">$90.00</div><small>Available $0 · Reserved $90</small></div></div>
 <div class="dock between"><span>Home</span> Activity <b>+</b> Budgets　More</div>
 </div></div>
-<div class="row pill left"><i><svg><use href="#cup"/></svg></i><div><small>Coffee</small><b>−₹150</b></div></div>
-<div class="row pill right"><i><svg><use href="#train"/></svg></i><div><small>Metro</small><b>−₹60</b></div></div>
+<div class="row pill left"><i><svg><use href="#cup"/></svg></i><div><small>Coffee</small><b>−$5</b></div></div>
+<div class="row pill right"><i><svg><use href="#train"/></svg></i><div><small>Metro</small><b>−$3</b></div></div>
 </div>
 <div class="chapters" hidden>
 <div aria-live="polite">
-<article class="chapter"><div class="day">April 17 · Example month</div><h2>It’s only <em>the 17th.</em></h2><p>You started with ₹12,000. Coffee, metro rides, shopping and meals added up to ₹8,500. Will the last ₹3,500 cover 13 more days?</p></article>
-<article class="chapter"><div class="day">April 17 · Insights</div><h2>Out of money <em>by April 24?</em></h2><p>At ₹500 a day, your ₹3,500 could last just one more week. Broke Prediction uses recent spending to estimate when your balance could hit zero.</p></article>
+<article class="chapter"><div class="day">April 17 · Example in USD</div><h2>It’s only <em>the 17th.</em></h2><p>You started with $1,200. Coffee, metro rides, shopping and meals added up to $850. Will the last $350 cover 13 more days?</p></article>
+<article class="chapter"><div class="day">April 17 · Insights</div><h2>Out of money <em>by April 24?</em></h2><p>At $50 a day, your $350 could last just one more week. Broke Prediction uses recent spending to estimate when your balance could hit zero.</p></article>
 <article class="chapter"><div class="day">April 18–30 · Budget example</div><h2>What if you <em>spent less?</em></h2><p>Try a different daily spend for the last 13 days. Then set a limit in Budgets.</p>
-<div class="plan"><label class="between" for="spend">Daily spend <b id="daily">₹200</b></label><input type="range" id="spend" min="0" max="500" step="10" value="200"><div class="between">April 30 <strong id="result">₹900 left</strong></div></div></article>
-<article class="chapter"><div class="day">April 30 · Savings goals</div><h2>Something <em>that matters.</em></h2><p id="outcome">At ₹200 a day, you’d have ₹900 left. Set it aside for a laptop and track your progress in Goals.</p></article>
+<div class="plan"><label class="between" for="spend">Daily spend <b id="daily">$20</b></label><input type="range" id="spend" min="0" max="50" step="1" value="20"><div class="between">April 30 <strong id="result">$90 left</strong></div></div></article>
+<article class="chapter"><div class="day">April 30 · Savings goals</div><h2>Something <em>that matters.</em></h2><p id="outcome">At $20 a day, you’d have $90 left. Set it aside for a laptop and track your progress in Goals.</p></article>
 </div>
 <div class="controls"><button aria-label="Previous chapter"><svg><use href="#arrow"/></svg></button><span id="counter"></span><button aria-label="Next chapter"><svg><use href="#arrow"/></svg></button></div>
 </div>
 </div><div id="features" style="position:absolute;top:100svh"></div>
 </section>
-<section class="install" id="install"><div class="split wrap"><div><div class="eyebrow"><span class="dot"></span>Built by a student. For you.</div><h2>One tap away.</h2><p>Keep Broke Student on your home screen. Install it from your browser for free, or just open it here.</p><button class="btn" id="native" hidden style="display:none">Install Broke Student ↓</button> <a class="btn" href="/?open=1">Open in browser ↗</a></div>
+<section class="install" id="install"><div class="split wrap"><div><div class="eyebrow"><span class="dot"></span>Built by a student. For you.</div><h2>One tap away.</h2><p>Broke Student runs in your browser. Add it to your home screen for quick access, even offline after the first load.</p><button class="btn" id="native" hidden style="display:none">Add to this device ↓</button> <a class="btn" href="/?open=1">Open in browser ↗</a></div>
 <div class="guide"><div class="tabs" role="group" aria-label="Choose your device"><button>Android</button><button>iPhone / iPad</button><button>Desktop</button></div>
 <ol aria-live="polite" id="steps"></ol></div></div></section>
 <section class="block" id="faq"><div class="faq wrap"><h2>Good to know.</h2><div>
-<details><summary>Can I use it for free?</summary><p>Yes. Choose Try for free to start as a guest without an account. If you already have a Broke Student account, use Open app to sign in.</p></details>
-<details><summary>Where are my guest records saved?</summary><p>They stay in this browser on this device. Anyone using the same browser profile can see them. Clearing browser data can erase them. Installed apps may have separate storage, so choose where to use it before adding records.</p></details>
-<details><summary>Does the app move my money?</summary><p>No. Wallets and savings goals help you keep track of money you manage yourself. Recording a payment or withdrawal doesn’t change your bank balance.</p></details>
-<details><summary>What happens to receipt photos?</summary><p>The scanner reads images on your device. Review the suggested entries before saving them. The first scan needs an internet connection to load the reader.</p></details>
-<details><summary>How do I get started?</summary><p>Set your starting balance in Settings, add a purchase with the plus button and choose a monthly limit in Budgets. As you log expenses, Insights will show your spending patterns.</p></details></div></div></section>
+<details><summary>Is it really free?</summary><p>Yes. There’s no trial period, subscription or payment card required. I’m a student and I build and maintain Broke Student in my spare time. Storing guest records in your browser helps keep my hosting costs low.</p><p>I’d like to offer optional donations in the future to help cover running costs.</p></details>
+<details><summary>Do I need to connect my bank?</summary><p>No. You record your own spending without sharing bank passwords or card details. Broke Student can’t move money or make payments. You can start with made-up numbers to see how it works.</p></details>
+<details><summary>Where does my data go?</summary><p><b>As a guest</b>, your records stay in this browser on this device. Anyone using the same browser profile can see them. Clearing site data can erase them. Use <b>Export CSV</b> to keep a copy of your transactions.</p><p><b>With an account</b>, your records also go to the server for sync. I don’t sell your financial data.</p></details>
+<details><summary>Can I sync my phone and computer?</summary><p>If you already have an account, sign in with the same account on both devices. Wait for <b>Saved to account</b> before switching, then refresh the other device while online. New accounts currently require a setup link.</p><p>Guest records don’t sync. A home screen installation may use separate storage, so choose where to keep your records before you start.</p></details>
+<details><summary>Can I use it offline?</summary><p>Open the tracker online first so your browser can save it for offline use. Then you can open the tracker on the same device and log expenses without a connection. Go online to sign in or sync changes.</p></details>
+<details><summary>How do I get updates?</summary><p>While online, refresh the tracker in your browser. If you added it to your home screen, close it from your recent apps and open it again. No reinstall needed.</p></details>
+<details><summary>What happens to receipt photos?</summary><p>The scanner reads images on your device. The first scan needs an internet connection to load the reader. Check the amounts before saving.</p></details>
+<details><summary>How do I start in my own currency?</summary><p>Choose <b>Start tracking</b>, then open <b>Settings</b> and pick your currency before adding a starting balance. The walkthrough uses US dollars. Changing currency changes the labels only, so existing amounts won’t be converted.</p></details></div></div></section>
 <section class="end"><div class="logo"><img src="/icon192.png" alt="">Broke Student</div><h2>It’s only <em>the 17th.</em></h2><p>There’s still time to plan the rest of your month.</p>
-<a class="btn" href="/?guest=1">Try for free <svg><use href="#arrow"/></svg></a>
-<p style="font-size:14px">No sign-up needed. Guest records stay in this browser.</p></section>
+<a class="btn" href="/?guest=1">Start tracking <svg><use href="#arrow"/></svg></a>
+<p style="font-size:14px">Free to use. Guest records stay in this browser.</p></section>
 </main>
-<footer class="wrap"><a href="#top" class="logo"><img src="/icon192.png" alt="">Broke Student</a><a href="/?open=1">Open app ↗</a></footer><script>
+<footer class="wrap"><a href="#top" class="logo"><img src="/icon192.png" alt="">Broke Student</a><a href="/?open=1">Open tracker ↗</a></footer><script>
 const nativeButton=document.getElementById('native')
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/offline-sw.js',{updateViaCache:'none'}).catch(()=>{})
 addEventListener('beforeinstallprompt',event=>{
@@ -253,25 +270,25 @@ const el=s=>document.querySelector(s)
 const stage=el('.stage'),rig=el('.rig'),intro=el('.intro'),chapters=el('.chapters')
 const slides=[...document.querySelectorAll('.chapter')]
 const quiet=matchMedia('(prefers-reduced-motion: reduce)')
-const money=n=>'₹'+Math.abs(n).toLocaleString('en-IN')
+const money=n=>'$'+Math.abs(n).toLocaleString('en-US')
 const spend=el('#spend')
 function calculate(){
- const rate=Number(spend.value),left=3500-13*rate
+ const rate=Number(spend.value),left=350-13*rate
  el('#daily').textContent=money(rate)
  spend.setAttribute('aria-valuetext',money(rate)+' per day')
  el('#result').textContent=money(left)+(left<0?' short':' left')
  el('#outcome').textContent=left>0?'At '+money(rate)+' a day, you’d have '+money(left)+' left. Set it aside for a laptop and track your progress in Goals.':
- 'At '+money(rate)+' a day, '+(left===0?'you’d break even.':'you’d be '+money(left)+' short.')+' Go back and try ₹200 a day to put ₹900 towards a laptop.'
+ 'At '+money(rate)+' a day, '+(left===0?'you’d break even.':'you’d be '+money(left)+' short.')+' Go back and set $20 a day to put $90 towards a laptop.'
  el('#goal .amount').textContent=money(Math.max(0,left))
- el('#goal .track div').style.width=Math.max(0,left)/300+'%'
+ el('#goal .track div').style.width=Math.max(0,left)/12+'%'
  el('#goal .tile:last-child').hidden=left<=0
  el('#goal .tile:last-child .amount').textContent=money(left)+'.00'
 
- el('#goal .tile:last-child small').textContent='Available ₹0 · Reserved '+money(Math.max(0,left))
+ el('#goal .tile:last-child small').textContent='Available $0 · Reserved '+money(Math.max(0,left))
 }
 spend.addEventListener('input',calculate)
 calculate()
-const expenses=[['Coffee',150],['Metro',60],['Lunch',290],['Groceries',1350],['Shopping',2550],['Transport',1640],['Meals',2460]]
+const expenses=[['Coffee',5],['Metro',3],['Lunch',12],['Groceries',155],['Shopping',255],['Transport',167],['Meals',253]]
 const clamp=x=>Math.max(0,Math.min(1,x))
 const ease=x=>x*x*(3-2*x)
 let current=-2,frame=0,lastCount=-1
@@ -279,11 +296,11 @@ function transactions(n){
  if(n===lastCount)return
  lastCount=n
  el("#home").classList.toggle("opening",n===0)
- let sum=12000,line='M0 118 L4 18',x=4,y=18
+ let sum=1200,line='M0 118 L4 18',x=4,y=18
  for(let i=0;i<n;i++){
    sum-=expenses[i][1]
    x=[12,17,24,54,96,132,166][i]
-   y=18+(12000-sum)/100
+   y=18+(1200-sum)/10
    line+=' H'+(x-5)+' L'+x+' '+y
  }
  el('#line').setAttribute('d',line)
@@ -292,14 +309,14 @@ function transactions(n){
  el('#dot').setAttribute('cy',y)
  el('#home .amount').textContent=money(sum)+'.00'
  el('#rows').innerHTML=expenses.slice(0,n).reverse().slice(0,3).map(([name,cost])=>'<div class="expense">'+name+'<span>−'+money(cost)+'</span></div>').join('')+
- (n<3?'<div class="expense">Income<span style="color:var(--mint)">+₹12,000</span></div>':'')
+ (n<3?'<div class="expense">Income<span style="color:var(--mint)">+$1,200</span></div>':'')
 }
 let height,width,heroTop,phoneWidth,offset
 function measure(){
  height=stage.clientHeight
  width=stage.clientWidth
  offset=el('#story').offsetTop
- heroTop=intro.offsetTop+intro.offsetHeight+height*.055
+ heroTop=intro.offsetTop+intro.offsetHeight+height*.042
  phoneWidth=rig.offsetWidth
  draw()
 }
@@ -321,7 +338,7 @@ function draw(){
    slides.forEach((s,k)=>s.classList.toggle('active',i===k))
    ;['home','insights','budgets','goal'].forEach((name,k)=>el('#'+name).hidden=Math.max(i,0)!==k)
    el('#counter').textContent='0'+(i+1)+'   /   04'
-   el('.controls button:last-child').setAttribute('aria-label',i===3?'Continue to installation':'Next chapter')
+   el('.controls button:last-child').setAttribute('aria-label',i===3?'Continue to home screen instructions':'Next chapter')
  }
  const finalWidth=mobile?Math.min(width*.71,height*.36):Math.min(width*.33,height*.407)
  const targetTop=mobile?Math.max(height*.40,chapters.offsetTop+chapters.offsetHeight+height*.038):height*.08
