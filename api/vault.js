@@ -61,6 +61,18 @@ export default async function handler(req,res){
    if(!['check','sendCode'].includes(action)&&(!['create','login','recover','reset','rotate','enroll','save'].includes(action)||
      ![id,secret].every(s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s))))return res.status(400).json({})
    sql??=connect(process.env.DATABASE_URL)
+   // Use the existing deployment's account path until the private database migration
+   // is explicitly enabled. No DDL or public registration in this mode.
+   if(process.env.SCOPED_VAULTS!=='true'){
+     if(signingUp)return res.status(503).json({})
+     if(action==='check'){
+       await sql`SELECT id,proof,data,revision FROM broke_student.vaults LIMIT 0`
+       return res.status(200).json({status:'connected'})
+     }
+     const DB=await database((q,v=[])=>sql.unsafe(q,v))
+     const response=await app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body}),{DB})
+     return res.status(response.status).json(await response.json())
+   }
    if(action==='check'){
      await scoped(async tx=>{
        const [check]=await tx`SELECT current_user = 'bs_runtime' AND

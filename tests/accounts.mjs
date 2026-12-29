@@ -56,8 +56,9 @@ const request=async(url,init)=>{
  mailbox.delete(email)
  return Response.json({user:{email,email_confirmed_at:'fixture'},access_token:'mock-session'})
 }
-const config={DATABASE_URL:'postgres://bs_runtime.fake:dummy@test.pooler.supabase.com:6543/postgres',SUPABASE_PUBLISHABLE_KEY:'placeholder',SUPABASE_URL:'https://fake.supabase.co'}
+const config={SCOPED_VAULTS:'true',DATABASE_URL:'postgres://bs_runtime.fake:dummy@test.pooler.supabase.com:6543/postgres',SUPABASE_PUBLISHABLE_KEY:'placeholder',SUPABASE_URL:'https://fake.supabase.co'}
 async function pool(){return [{attempts:1}]}
+pool.unsafe=(sql,args)=>{const s=db.prepare(sql.replaceAll('broke_student.','').replace(/\$\d+/g,'?'));return sql.startsWith('SELECT')?s.all(...args):{count:s.run(...args).changes}}
 pool.begin=async fn=>{
  let scope=null
  let restricted=false
@@ -139,6 +140,16 @@ assert.deepEqual(await unpack(next.cipher,newRecords.data),state)
 assert.deepEqual(await unpack(next.cipher,(await call({...a.login,secret:next.secret})).data),state)
 assert.deepEqual((await unpack(b.cipher,(await call(b.login)).data)).items,[])
 console.log('PASS old key and password retired, new credentials usable, unrelated account unchanged')
+delete config.SCOPED_VAULTS
+await call(a.send,503)
+await call(a.create,503)
+assert.equal((await call({action:'check'})).status,'connected')
+assert.deepEqual(await unpack(old.cipher,(await call(old.login)).data),state)
+await call({...a.login,id:b.login.id},401)
+await call({...old.login,action:'save',rev:1,data:old.create.data})
+assert.equal((await call(old.login)).revision,2)
+await call({...old.login,action:'save',rev:1,data:old.create.data},409)
+console.log('PASS existing database login, save, isolation, revision and closed sign-up')
 if(postgresTest)await postgresTest.finish()
 db.close()
 console.log('Mock email, closed registration, origin, mismatched ID, OTP replay, duplicates, legacy login, two-user isolation, invalid recovery and revision conflicts passed')

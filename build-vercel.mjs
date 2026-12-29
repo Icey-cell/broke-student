@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto'
 import app from './dist/server/index.js'
 import {mkdir,writeFile,readFile} from 'node:fs/promises'
 // A closed release must not invite people into an unavailable sign-up flow.
-const registrationOpen=process.env.REGISTRATION_ENABLED==='true'&&
+const registrationOpen=process.env.SCOPED_VAULTS==='true'&&process.env.REGISTRATION_ENABLED==='true'&&
  !!process.env.SUPABASE_URL&&!!process.env.SUPABASE_PUBLISHABLE_KEY&&!!process.env.DATABASE_URL
 await mkdir('public',{recursive:true})
 // Limit script elements to the compiled scripts and the integrity-checked OCR library.
@@ -53,12 +53,12 @@ if(process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='desi
  execFileSync(process.execPath,['tests/accounts.mjs','--postgres'],options)
 }
 
-// Before Vercel routes production traffic, check the restricted connection.
+// Before Vercel routes production traffic, check the active connection.
 // This action never reads record contents or submits a login.
 if(process.env.VERCEL_ENV==='production'){
  const {default:handler}=await import('./api/vault.js')
  const res={setHeader(){},status(code){this.code=code;return this},json(value){this.value=value}}
  await handler({method:'POST',headers:{host:'brokestudent.app',origin:'https://brokestudent.app','content-type':'application/json'},body:{action:'check'}},res)
  if(res.code!==200||res.value?.status!=='connected')throw Error('Live database readiness check failed')
- console.log('PASS production connection and restricted role checks')
+ console.log('PASS production database readiness check')
 }
