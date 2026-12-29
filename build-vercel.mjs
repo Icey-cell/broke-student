@@ -31,3 +31,13 @@ for(const file of ['index.html','offline-sw.js','manifest.webmanifest','icon180.
  }
  await writeFile('public/'+file,new Uint8Array(await r.arrayBuffer()))
 }
+
+// Run only with disposable records on this preview branch. No project credentials.
+if(process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='design/tracker-updates'){
+ const {execFileSync}=await import('node:child_process')
+ const env={PATH:process.env.PATH,HOME:process.env.HOME,CI:'true'}
+ const options={stdio:'inherit',env}
+ execFileSync('npm',['install','--prefix','tests','--ignore-scripts','--no-audit','--no-fund','--package-lock=false'],options)
+ execFileSync(process.execPath,['tests/tracker.mjs'],options)
+ execFileSync(process.execPath,['tests/accounts.mjs','--postgres'],options)
+}
