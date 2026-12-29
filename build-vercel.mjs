@@ -34,7 +34,6 @@ for(const file of ['index.html','offline-sw.js','manifest.webmanifest','icon180.
    if(!registrationOpen){
      html=html.replace('<button class=text id=mode>', '<button class=text id=mode hidden disabled style="display:none">')
        .replace("Log in or sign up","Log in")
-       .replace("Sign in to sync across devices. Guest data stays in this browser.","Existing accounts can sign in to sync. New accounts are closed for now.")
      if(!html.includes('id=mode hidden disabled')||html.includes('Log in or sign up'))throw Error('Unexpected sign-up controls')
    }
    await writeFile('public/index.html',protectScripts(html))
