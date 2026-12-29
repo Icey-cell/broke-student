@@ -3027,7 +3027,7 @@ async function reconnect(){
   checkpoint(updated,remote.data,false)
   account=updated;state=records;render();statusLine();checkMonthly()
  }catch(e){
-  if(e.status===401&&!dirty&&a===account)location.reload()
+  if(e.status===401&&!dirty&&!pending&&!writing&&!failed&&a===account){await forgetSession();location.reload()}
  }
 }
 window.addEventListener('online',()=>setTimeout(()=>{if(navigator.onLine)reconnect()},450))
@@ -3115,10 +3115,40 @@ function deviceSession(value){
  }
  })
 }
-async function remember(a){
+const sessionDuration=30*24*60*60*1000
+async function forgetSession(){
  localStorage.setItem(modeKey,'prompt')
  await deviceSession(null).catch(()=>{})
 }
+async function remember(a){
+ a.until=Date.now()+sessionDuration
+ await forgetSession()
+ const wrap=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+ const proof=await pack(wrap,JSON.stringify({id:a.id,name:a.name,secret:a.secret,until:a.until}))
+ await deviceSession({wrap,proof,cipher:a.cipher})
+ localStorage.setItem(modeKey,'member')
+}
+async function readSession(){
+ const saved=await deviceSession()
+ if(!saved)throw Error('Log in to continue.')
+ const a=await unpack(saved.wrap,saved.proof)
+ if(!Number.isSafeInteger(a.until)||a.until<=Date.now()){
+  await forgetSession()
+  throw Error('Your session expired. Log in again.')
+ }
+ return {...a,cipher:saved.cipher}
+}
+function checkSession(){
+ if(!account||pending||writing||failed||gateEl.open)return
+ if(account.until<=Date.now()){
+  location.reload()
+  return
+ }
+ if(navigator.onLine&&!document.hidden&&!panel.open&&!box.open)reconnect()
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)checkSession()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSession()})
+setInterval(()=>{if(account?.until<=Date.now())checkSession()},15000)
 function guestAccess(){
  try{
   guestBaseline=localStorage.getItem(key)
@@ -3143,14 +3173,13 @@ async function resume(){
  $('guest').hidden=$('mode').hidden=true
  gateEl.showModal()
  try{
- const saved=await deviceSession()
- if(!saved)throw Error('Log in to continue.')
- const a=await unpack(saved.wrap,saved.proof)
- if(a.until<=Date.now()){await deviceSession(null);throw Error('Your session expired. Log in again.')}
- a.cipher=saved.cipher
+ const a=await readSession()
  let result
  if(navigator.onLine){
-  try{result=await vault(a,'login')}catch(e){if(e.status||!cached(a))throw e}
+  try{result=await vault(a,'login')}catch(e){
+   if(e.status===401){await forgetSession();throw Error('Log in again with your current password.')}
+   if(e.status||!cached(a))throw e
+  }
  }
  const data=await openRecords(a,result)
  if(localStorage.getItem(modeKey)!=='member')return location.reload()
@@ -3167,8 +3196,7 @@ $('account').onclick=async()=>{
  if(!account){$('settingsDialog').close();return promptLogin()}
  if(pending||failed||dirty||uploading)return alert('Save or export your changes before logging out.')
  if(!cached(account)?.queued)localStorage.removeItem(cacheKey(account))
- localStorage.setItem(modeKey,'prompt')
- await deviceSession(null).catch(()=>{})
+ await forgetSession()
  location.reload()
 }
 $('gate').querySelector('.lockup').prepend(document.querySelector('aside svg').cloneNode(true))
@@ -3284,6 +3312,7 @@ function passwordForm(name,recovery){
   const data=await pack(next.cipher,JSON.stringify(records))
   if(cached(next)?.queued)throw Error('Sync the saved changes on this device before resetting your password.')
   const result=await vault(access,signedIn?'rotate':'reset',data,next.secret,kit.backup)
+  await forgetSession()
   localStorage.removeItem(cacheKey(next))
   localVersion=undefined
   let message='Password changed. Your previous recovery key no longer works.'
@@ -3291,13 +3320,14 @@ function passwordForm(name,recovery){
    account={...next,name,rev:result.revision,hasRecovery:true}
    checkpoint(account,data,false)
    recoveryButton.querySelector('span').textContent='Recovery key'
-   try{await remember(account)}catch{message+=' Sign in again after refreshing.'}
+   message+=' Save your new key, then log in again.'
   }else{
    $('userName').value=name;$('pass').value='';$('problem').textContent=''
    $('notice').textContent='Password reset. Log in with your new password.'
    message='Password reset. Save your new key, then log in with your new password.'
   }
   showRecoveryKey(name,kit.code,message)
+  if(signedIn)$('keyDone').onclick=()=>location.reload()
  })
  $('rotateUser').value=name
  requestAnimationFrame(()=>$(signedIn?'currentPass':'newPass')?.focus())

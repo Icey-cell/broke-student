@@ -78,3 +78,41 @@ sample.currency=undefined
 assert.match(amountLabel(),/Amount \(USD\)/)
 assert.equal(await (await app.fetch(new Request('https://example.invalid/'),{})).text(),source)
 console.log('Currency and dashboard source consistency passed')
+
+// Simulate fresh page loads with a shared structured-clone device store.
+{
+ let saved,choice,now=Date.now()
+ const store=async value=>{
+  if(value===undefined)return structuredClone(saved)
+  saved=structuredClone(value)
+ }
+ const storage={setItem:(k,v)=>choice=v,getItem:()=>choice}
+ const load=()=>new Function('pack','unpack','deviceSession','localStorage','Date',
+  "const modeKey='bs-access-v1';"+slice('const sessionDuration=','function checkSession()')+
+  ';return {remember,readSession,forgetSession}')(pack,unpack,store,storage,{now:()=>now})
+ const session=load()
+ await session.remember({...next,name})
+ assert.equal(choice,'member')
+ assert.equal(saved.wrap.extractable,false)
+ assert.equal(saved.cipher.extractable,false)
+ assert.deepEqual(Object.keys(saved).sort(),['cipher','proof','wrap'])
+ const expiry=now+30*86400000
+ now=expiry-1
+ const restored=await load().readSession()
+ assert.equal(restored.until,expiry)
+ assert.deepEqual(await unpack(restored.cipher,(await call(restored,'login')).data),records)
+ now=expiry
+ await assert.rejects(load().readSession(),/expired/)
+ assert.equal(choice,'prompt')
+ assert.equal(saved,null)
+ await session.remember({...next,name})
+ await load().forgetSession()
+ await assert.rejects(load().readSession(),/Log in/)
+ assert.equal(choice,'prompt')
+ await session.remember({...start,name})
+ const stale=await load().readSession()
+ const origin='https://example.invalid'
+ const response=await app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({action:'login',id:stale.id,secret:stale.secret})}),{DB})
+ assert.equal(response.status,401)
+ console.log('PASS remembered login after reload, fixed 30-day expiry, logout and rejection after password reset')
+}
