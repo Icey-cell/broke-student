@@ -576,8 +576,10 @@ aside svg,#preferences svg{flex-shrink:0}
 #gate #revealPass{position:absolute;right:2px;bottom:1px;display:grid;place-items:center;border:0;background:transparent;width:44px;height:44px;padding:0;margin:0;color:var(--muted)}
 #gate #revealPass svg{width:20px;height:20px}
 #revealPass[aria-pressed=false] path:last-child{display:none}
-#gate .stayLine{display:flex;align-items:center;gap:9px;min-height:44px;margin:4px 0 7px;color:var(--muted);font-size:14px;font-weight:400;cursor:pointer}
-#gate #stay{width:17px;height:17px;min-height:0;padding:0;margin:0;accent-color:var(--accent)}
+#gate #mode{font-size:14px;color:var(--muted);font-weight:400;background:none;border:0}
+#gate #mode strong{color:var(--ink);font-weight:650}
+#gate .passBox{margin-bottom:20px}
+#gate #guest{margin-top:0}
 #gate button:not(#forgot):not(#revealPass){width:100%;min-height:45px;border-radius:12px;margin:0;font-weight:600}
 #gate #guest{margin-top:10px;background:transparent}
 #gate p{font-size:13px;text-align:center;line-height:1.45;margin:0 0 14px}
@@ -629,7 +631,7 @@ aside svg,#preferences svg{flex-shrink:0}
 #saveWarning:not([hidden]){position:fixed;bottom:calc(88px + env(safe-area-inset-bottom));z-index:1000;left:50%;transform:translateX(-50%);width:min(510px,92vw);border:1px solid var(--red);border-radius:16px;padding:15px;background:var(--card);box-shadow:0 8px 30px #0003;font-size:14px}
 #saveWarning button{padding:8px 12px 0 0;color:var(--green);font-weight:600;display:inline-block;width:auto}
 #profileName{max-width:65%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#verifyGroup[hidden]{display:none}
+
 #fileStatus{font-size:14px}
 </style>
 <dialog id=gate aria-label="Broke Student account">
@@ -637,14 +639,10 @@ aside svg,#preferences svg{flex-shrink:0}
 <h2 id=heading>Welcome</h2>
 <form id=loginForm>
 <label><span id=identityLabel>Email or username</span><input id=userName autocomplete=username required maxlength=254 autocapitalize=none spellcheck=false></label>
-<div id=verifyGroup hidden>
-<button id=sendCode type=button class=text>Send email code</button>
-<label>Email code<input id=emailCode inputmode=numeric autocomplete=one-time-code pattern="[0-9]{6,10}" maxlength=10 disabled></label>
-</div>
 <div class=passLine><label for=pass>Password</label><button type=button id=forgot>Forgot password?</button></div>
 <div class=passBox><input type=password id=pass autocomplete=current-password required minlength=12 maxlength=200>
 <button type=button id=revealPass aria-label="Show password" aria-pressed=false><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></button></div>
-<label class=stayLine><input type=checkbox id=stay>Stay signed in for 30 days</label><p id=notice></p><p id=problem role=alert></p>
+<p id=notice></p><p id=problem role=alert></p>
 <button class=primary id=submitLogin>Log in</button>
 </form>
 <button class=text id=mode>Create account</button>
@@ -2761,17 +2759,14 @@ async function unpack(cipher,data){
  const bytes=Uint8Array.from(atob(data),x=>x.charCodeAt(0))
  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},cipher,bytes.slice(12))))
 }
-async function vault(a,action,data,nextSecret,backup,verification){
- const r=await fetch('/vault',{signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(15000):undefined,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:a.id,secret:a.secret,action,data,nextSecret,backup,rev:a.rev,verification})})
- if(['create','sendCode'].includes(action)){
-  if(r.status===503)throw Error('Sign-up is unavailable here. You can continue as a guest and download a backup.')
-  if(r.status===403)throw Error('Check your email and code, or request a new code.')
-  if(r.status===400)throw Error('Check the email address and code.')
- }
+async function vault(a,action,data,nextSecret,backup,username){
+ const r=await fetch('/vault',{signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(15000):undefined,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:a.id,secret:a.secret,action,data,nextSecret,backup,rev:a.rev,username})})
+ if(action==='create'&&r.status===503)throw Error('Sign-up isn’t open yet. You can continue as a guest.')
+ if(action==='create'&&r.status===400)throw Error('Choose a username with 3–32 letters, numbers or underscores.')
  if(r.status===429)throw Object.assign(Error('Too many attempts. Wait five minutes before trying again.'),{status:429})
  if(r.status===401&&['recover','reset'].includes(action))throw Error('Check your email or username and recovery key. Use the most recent key.')
  if(r.status===409&&action==='reset')throw Error('Choose a different password and check that your recovery key is still current.')
- if(!r.ok)throw Object.assign(Error(r.status===409?(action==='create'?'Account already exists. Sign in or use your recovery key.':'Another device saved changes. Export your edits before reloading.'):r.status===401?'Check your email or username and password.':r.status===413?'Account size limit reached.':'Connection failed. Try again.'),{status:r.status})
+ if(!r.ok)throw Object.assign(Error(r.status===409?(action==='create'?'That username is taken. Try another.':'Another device saved changes. Export your edits before reloading.'):r.status===401?'Check your email or username and password.':r.status===413?'Account size limit reached.':'Connection failed. Try again.'),{status:r.status})
  return r.json()
 }
 // A portable backup contains financial state and preferences, never sign-in material.
@@ -3040,18 +3035,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
 setInterval(flushQueue,20000)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/offline-sw.js',{updateViaCache:'none'}).catch(()=>{$('sync').after('Offline launch unavailable. Reload online to try again.')})
 window.addEventListener('beforeunload',e=>{if(guestError||pending||failed||writing){e.preventDefault();e.returnValue=true}})
-$('sendCode').onclick=async()=>{
- const input=$('userName')
- if(!input.reportValidity())return
- const email=input.value.trim().toLowerCase()
- gateEl.inert=true
- try{
-  $('problem').textContent='Requesting code…'
-  await vault({id:await accountId(email)},'sendCode',undefined,undefined,undefined,{email})
-  $('problem').textContent='Check your inbox for a code. Keep it private.'
- }catch(e){$('problem').textContent=e.message}
- finally{gateEl.inert=false}
-}
 function displayPassword(visible){
  $('pass').type=visible?'text':'password'
  $('revealPass').setAttribute('aria-pressed',String(visible))
@@ -3061,21 +3044,25 @@ $('revealPass').onclick=()=>displayPassword($('pass').type==='password')
 function changeMode(){
  displayPassword(false)
  $('heading').hidden=!creating
- $('userName').type=creating?'email':'text'
- $('identityLabel').textContent=creating?'Email':'Email or username'
- $('verifyGroup').hidden=$('emailCode').disabled=!creating
- $('emailCode').required=creating
- $('emailCode').value=''
+ const user=$('userName')
+ user.maxLength=creating?32:254
+ if(creating)user.pattern='[a-zA-Z0-9_]{3,32}'
+ else user.removeAttribute('pattern')
+ user.title=creating?'3–32 letters, numbers or underscores':''
+ user.placeholder=creating?'3–32 letters, numbers or underscores':''
+ $('pass').placeholder=creating?'At least 12 characters':''
+ $('identityLabel').textContent=creating?'Username':'Email or username'
+ $('guest').hidden=creating
  $('forgot').hidden=creating
  $('heading').textContent=creating?'Create an account':'Welcome back'
  $('submitLogin').textContent=creating?'Create account':'Log in'
- $('mode').textContent=creating?'Already registered? Log in':'Create an account'
- $('notice').textContent=creating?'Use a unique password of 12+ characters. Keep your recovery key. Email alone can’t reset your password.':''
+ $('mode').innerHTML=creating?'Already have an account? <strong>Log in</strong>':'New here? <strong>Create an account</strong>'
+ $('notice').textContent=''
  $('pass').autocomplete=creating?'new-password':'current-password'
  $('problem').textContent=''
 }
 function enterApp(){
- gateEl.close();displayPassword(false);$('emailCode').value='';$('pass').value='';firstPaint=true;render();checkMonthly()
+ gateEl.close();displayPassword(false);$('pass').value='';firstPaint=true;render();checkMonthly()
  recoveryButton.style.display=account?'flex':'none'
  recoveryButton.querySelector('span').textContent=account?.hasRecovery?'Recovery key':'Set up recovery key'
  resetButton.style.display=account?'flex':'none'
@@ -3095,7 +3082,7 @@ $('loginForm').onsubmit=async e=>{
  let next={currency:'USD',items:[],limits:{}}
  if(creating&&localStorage.getItem(key)&&confirm('Copy this browser’s guest records into your new account? The original stays visible in guest mode. Cancel starts an empty account.'))next=JSON.parse(localStorage.getItem(key))
  const initial=creating?await pack(a.cipher,JSON.stringify(next)):undefined
- const result=await vault(a,creating?'create':'login',initial,undefined,kit?.backup,creating?{email:name,code:$('emailCode').value}:undefined)
+ const result=await vault(a,creating?'create':'login',initial,undefined,kit?.backup,creating?name:undefined)
  if(creating)Object.assign(result,{data:initial,hasRecovery:true})
  try{next=await openRecords(a,result)}catch(e){
   if(!creating)throw e
@@ -3128,12 +3115,7 @@ function deviceSession(value){
 }
 async function remember(a){
  localStorage.setItem(modeKey,'prompt')
- if(!$('stay').checked){await deviceSession(null).catch(()=>{});return}
- const wrap=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
- const until=Date.now()+30*86400000
- const proof=await pack(wrap,JSON.stringify({id:a.id,secret:a.secret,name:a.name,until}))
- await deviceSession({wrap,proof,cipher:a.cipher})
- localStorage.setItem(modeKey,'member')
+ await deviceSession(null).catch(()=>{})
 }
 function guestAccess(){
  try{
@@ -3176,7 +3158,7 @@ async function resume(){
  finally{gateEl.querySelector('form').hidden=false;$('guest').hidden=$('mode').hidden=false}
 }
 gateEl.oncancel=e=>e.preventDefault()
-$('mode').onclick=()=>{creating=!creating;changeMode()}
+$('mode').onclick=()=>{creating=!creating;$('pass').value='';$('userName').value='';changeMode();$('userName').focus()}
 $('guest').onclick=guestAccess
 $('account').onclick=async()=>{
  if(guestError)return alert('Retry saving or download a backup before switching accounts.')
@@ -3264,7 +3246,7 @@ recoveryButton.onclick=()=>{
 }
 $('forgot').onclick=()=>{
  secureForm('Verify your account',`
- <p class=formHelp>Enter your email or existing username and the recovery key you saved. Then you can choose a new password.</p>
+ <p class=formHelp>Use your saved recovery key to reset your password.</p>
  <label>Email or username<input id=rotateUser required autocomplete=username autocapitalize=none maxlength=254></label>
  <label>Recovery key<input type=password id=recoveryCode autocomplete=off required maxlength=100 placeholder="Enter or paste your key"></label>
  <details><summary>Don’t have a key?</summary><p>Check your saved passwords or your downloaded recovery key. If you know your password, sign in and set up a key in Settings. Without the password or a recovery key, we can’t restore encrypted records.</p></details>`,
@@ -3287,7 +3269,7 @@ function passwordForm(name,recovery){
  <label>New password<input type=password autocomplete=new-password required minlength=12 maxlength=200 id=newPass placeholder="At least 12 characters"></label>
  <label>Confirm new password<input type=password autocomplete=new-password required minlength=12 maxlength=200 id=confirmPass></label>
  <p class=formHelp>Save the new recovery key on the next screen. Your old key will expire. Use your new password to sign in again on other devices.</p>`,
- signedIn?'Change password':'Reset password',async()=>{
+ signedIn?'Change password':'Confirm',async()=>{
   if(Date.now()>expires)throw Error('This form has expired. Close it and start again.')
   if(signedIn){
    const verified=await derive(name,$('currentPass').value)

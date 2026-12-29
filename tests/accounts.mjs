@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto'
 import {DatabaseSync} from 'node:sqlite'
 import app from '../dist/server/index.js'
 import {database} from '../database.js'
-import {registration,registrationEmail} from '../registration.js'
+import {registrationUsername} from '../registration.js'
 
 const source=readFileSync('index.html','utf8')
 function part(a,b){
@@ -42,21 +42,11 @@ blocked=false;assert(guest());assert(ui.saveWarning.hidden);assert.deepEqual(JSO
 storage='changed in another tab';assert(!guest());assert.equal(storage,'changed in another tab')
 console.log('Encrypted backup round trip, wrong password, tampering, validation, quota, retry and second-tab protection passed')
 
-// Exercise the Vercel handler with a mock pool, a one-use email inbox and SQLite.
+// Exercise the Vercel handler with an isolated database.
 const postgresTest=process.argv.includes('--postgres')?await import('./postgres.mjs'):null
 const db=new DatabaseSync(':memory:')
 db.exec('create table vaults(id text primary key,proof text not null,data text not null,revision integer not null default 1)')
-const mailbox=new Map()
-const request=async(url,init)=>{
- assert(url.startsWith('https://fake.supabase.co/auth/v1/'))
- const {email,token}=JSON.parse(init.body)
- if(url.endsWith('/otp')){mailbox.set(email,'123456');return Response.json({})}
- if(url.endsWith('scope=local'))return new Response(null,{status:204})
- if(mailbox.get(email)!==token)return Response.json({},{status:403})
- mailbox.delete(email)
- return Response.json({user:{email,email_confirmed_at:'fixture'},access_token:'mock-session'})
-}
-const config={SCOPED_VAULTS:'true',DATABASE_URL:'postgres://bs_runtime.fake:dummy@test.pooler.supabase.com:6543/postgres',SUPABASE_PUBLISHABLE_KEY:'placeholder',SUPABASE_URL:'https://fake.supabase.co'}
+const config={SCOPED_VAULTS:'true',DATABASE_URL:'postgres://bs_runtime.fake:dummy@test.pooler.supabase.com:6543/postgres'}
 async function pool(){return [{attempts:1}]}
 pool.unsafe=(sql,args)=>{const s=db.prepare(sql.replaceAll('broke_student.','').replace(/\$\d+/g,'?'));return sql.startsWith('SELECT')?s.all(...args):{count:s.run(...args).changes}}
 pool.begin=async fn=>{
@@ -77,36 +67,32 @@ pool.begin=async fn=>{
  return fn(tx)
 }
 const api=readFileSync('api/vault.js','utf8')
-const handler=new Function('createHash','database','app','registration','registrationEmail','process','postgres',
+const handler=new Function('createHash','database','app','registrationUsername','process','postgres',
  api.slice(api.indexOf('const supabaseCA')).replace('export default async function handler','async function handler')+';return handler'
-)(createHash,database,app,(body,env)=>registration(body,env,request),registrationEmail,{env:config},()=>postgresTest?.client??pool)
+)(createHash,database,app,registrationUsername,{env:config},()=>postgresTest?.client??pool)
 async function call(payload,status=200,origin='https://fixture.invalid'){
  const res={setHeader(){},status(n){this.code=n;return this},json(v){this.result=v}}
  await handler({method:'POST',headers:{host:'fixture.invalid',origin,'content-type':'application/json'},body:payload},res)
  assert.equal(res.code,status,payload.action)
  return res.result
 }
-async function make(email,records){
+async function make(username,records){
  const kit={}
- const {id,secret,cipher}=await derive(email,'unique mock password '+email,kit)
+ const {id,secret,cipher}=await derive(username.toLowerCase(),'unique mock password '+username,kit)
  const data=await pack(cipher,JSON.stringify(records))
- const verification={email,code:'123456'}
- return {create:{id,secret,action:'create',backup:kit.backup,data,verification},send:{action:'sendCode',id,verification:{email}},login:{action:'login',id,secret},cipher,kit}
+ return {create:{id,secret,action:'create',backup:kit.backup,data,username},login:{action:'login',id,secret},cipher,kit}
 }
 if(postgresTest)assert.equal((await call({action:'check'})).status,'connected')
-const a=await make('first@example.invalid',state),b=await make('second@example.invalid',{...state,items:[]})
-await call(a.send,503)
+const a=await make('first_user',state),b=await make('second_user',{...state,items:[]})
+await call(a.create,503)
 config.REGISTRATION_ENABLED='true'
-await call(a.send,403,'https://untrusted.invalid')
-await call({...a.send,id:b.send.id},400)
-await call({...a.create,verification:undefined},400)
-await call(a.create,403)
-for(const fixture of [a,b]){
- await call(fixture.send)
- await call(fixture.create)
- await call(fixture.create,403)
-}
-await call(a.send)
+await call(a.create,403,'https://untrusted.invalid')
+await call({...a.create,id:b.create.id},400)
+await call({...a.create,username:undefined},400)
+await call({...a.create,username:'bad name'},400)
+await call(a.create)
+await call(b.create)
+await call((await make('FIRST_User',state)).create,409)
 await call(a.create,409)
 assert.deepEqual(await unpack(a.cipher,(await call(a.login)).data),state)
 assert.deepEqual((await unpack(b.cipher,(await call(b.login)).data)).items,[])
@@ -122,26 +108,26 @@ if(postgresTest)await postgresTest.loadLegacy(old.login.id,proof,old.create.data
 else db.prepare('insert into vaults(id,proof,data) values (?,?,?)').run(old.login.id,proof,old.create.data)
 assert.deepEqual(await unpack(old.cipher,(await call(old.login)).data),state)
 assert.equal((await call(old.login)).hasRecovery,false)
+await call(old.create,409)
 // Recovery must preserve records, retire both old credentials and leave B untouched.
 const {recoveryAccess}=new Function(cryptoSource+';return {recoveryAccess}')()
-const first=await recoveryAccess(a.create.verification.email,a.kit.code)
+const first=await recoveryAccess(a.create.username,a.kit.code)
 const recovered=await call({action:'recover',id:first.id,secret:first.secret})
 const rotated={}
-const next=await derive(a.create.verification.email,'different fictional password',rotated)
+const next=await derive(a.create.username,'different fictional password',rotated)
 const reset={action:'reset',id:first.id,secret:first.secret,rev:recovered.revision,
  nextSecret:next.secret,backup:rotated.backup,data:await pack(next.cipher,JSON.stringify(state))}
 await call({...reset,rev:1},409)
 await call(reset)
 await call(a.login,401)
 await call({action:'recover',id:first.id,secret:first.secret},401)
-const replacement=await recoveryAccess(a.create.verification.email,rotated.code)
+const replacement=await recoveryAccess(a.create.username,rotated.code)
 const newRecords=await call({action:'recover',id:replacement.id,secret:replacement.secret})
 assert.deepEqual(await unpack(next.cipher,newRecords.data),state)
 assert.deepEqual(await unpack(next.cipher,(await call({...a.login,secret:next.secret})).data),state)
 assert.deepEqual((await unpack(b.cipher,(await call(b.login)).data)).items,[])
 console.log('PASS old key and password retired, new credentials usable, unrelated account unchanged')
 delete config.SCOPED_VAULTS
-await call(a.send,503)
 await call(a.create,503)
 assert.equal((await call({action:'check'})).status,'connected')
 assert.deepEqual(await unpack(old.cipher,(await call(old.login)).data),state)
@@ -152,4 +138,4 @@ await call({...old.login,action:'save',rev:1,data:old.create.data},409)
 console.log('PASS existing database login, save, isolation, revision and closed sign-up')
 if(postgresTest)await postgresTest.finish()
 db.close()
-console.log('Mock email, closed registration, origin, mismatched ID, OTP replay, duplicates, legacy login, two-user isolation, invalid recovery and revision conflicts passed')
+console.log('Closed registration, origin, mismatched ID, case-insensitive duplicates, legacy login, two-user isolation, invalid recovery and revision conflicts passed')

@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto'
-import {registration,registrationEmail} from '../registration.js'
+import {registrationUsername} from '../registration.js'
 import postgres from 'postgres'
 import app from '../dist/server/index.js'
 import {database} from '../database.js'
@@ -20,7 +20,7 @@ function connect(value){
 async function reserveAttempt(sql,id,ip,action){
  const now=Math.floor(Date.now()/300000)
  const digest=value=>createHash('sha256').update(now+':'+value).digest('hex')
- const kind=action==='sendCode'?'mail':action==='create'?'signup':['recover','reset'].includes(action)?'recovery':'session'
+ const kind=action==='create'?'signup':['recover','reset'].includes(action)?'recovery':'session'
  const who=digest(kind+':'+id),source=digest('source:'+ip)
  const counters=await sql`WITH expired AS (
   DELETE FROM broke_student.attempts WHERE bucket < ${now-1}
@@ -29,7 +29,7 @@ async function reserveAttempt(sql,id,ip,action){
  VALUES (${who},${now},1),(${source},${now},1)
  ON CONFLICT (scope) DO UPDATE SET attempts=t.attempts+1
  RETURNING scope,attempts`
- const allowed=counters.every(row=>row.attempts<=(row.scope===who?(kind==='mail'?3:12):60))
+ const allowed=counters.every(row=>row.attempts<=(row.scope===who?12:60))
  // Return slots on success. Do not penalize other accounts on a shared network.
  async function release(){
   await sql`UPDATE broke_student.attempts SET attempts=greatest(0,attempts-1)
@@ -56,9 +56,9 @@ export default async function handler(req,res){
    if(Buffer.byteLength(body)>1500000)return res.status(413).json({})
    const payload=JSON.parse(body)||{}
    const {id,action,secret}=payload
-   const signingUp=action==='sendCode'||action==='create'
-   if(signingUp&&!registrationEmail(payload))return res.status(400).json({})
-   if(!['check','sendCode'].includes(action)&&(!['create','login','recover','reset','rotate','enroll','save'].includes(action)||
+   const signingUp=action==='create'
+   if(signingUp&&!registrationUsername(payload))return res.status(400).json({})
+   if(action!=='check'&&(!['create','login','recover','reset','rotate','enroll','save'].includes(action)||
      ![id,secret].every(s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s))))return res.status(400).json({})
    sql??=connect(process.env.DATABASE_URL)
    // Use the existing deployment's account path until the private database migration
@@ -90,17 +90,14 @@ export default async function handler(req,res){
      res.setHeader('Retry-After','300')
      return res.status(429).json({})
    }
-   if(signingUp){
-     const status=await registration(payload,process.env)
-     if(status!==200||action==='sendCode')return res.status(status).json({})
-   }
-   delete payload.verification
+   if(signingUp&&process.env.REGISTRATION_ENABLED!=='true')return res.status(503).json({})
+   delete payload.username
    const result=await scoped(async tx=>{
      await tx`SELECT set_config('broke_student.vault_id',${id},true)`
      const DB=await database((q,v=[])=>tx.unsafe(q,v))
      return app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(payload)}),{DB,verifiedId:signingUp?id:undefined})
    })
-   if(result.ok)await attempt.release().catch(()=>{})
+   if(result.ok&&!signingUp)await attempt.release().catch(()=>{})
    res.status(result.status).json(await result.json())
  }catch(e){
    const category = /password authentication|invalid password/i.test(e.message)?'credentials':

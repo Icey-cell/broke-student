@@ -3,7 +3,7 @@ import app from './dist/server/index.js'
 import {mkdir,writeFile,readFile} from 'node:fs/promises'
 // A closed release must not invite people into an unavailable sign-up flow.
 const registrationOpen=process.env.SCOPED_VAULTS==='true'&&process.env.REGISTRATION_ENABLED==='true'&&
- !!process.env.SUPABASE_URL&&!!process.env.SUPABASE_PUBLISHABLE_KEY&&!!process.env.DATABASE_URL
+ !!process.env.DATABASE_URL
 await mkdir('public',{recursive:true})
 // Limit script elements to the compiled scripts and the integrity-checked OCR library.
 // Existing event attributes still use the site's separate script-src policy.
@@ -31,10 +31,14 @@ for(const file of ['index.html','offline-sw.js','manifest.webmanifest','icon180.
    if(source!==await r.text())throw Error('Dashboard source and server bundle differ')
    let html=source
     .replace("async function resume(){","async function resume(){const entry=new URLSearchParams(location.search);if(!localStorage.getItem(modeKey)&&!localStorage.getItem(key)){if(entry.get('guest')==='1'){history.replaceState(null,'',location.pathname);return guestAccess()}if(!location.hash&&!location.search&&navigator.onLine&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){location.replace('/welcome.html');return}}")
-   if(!registrationOpen){
+   if(!registrationOpen&&process.env.VERCEL_ENV!=='preview'){
      html=html.replace('<button class=text id=mode>', '<button class=text id=mode hidden disabled style="display:none">')
        .replace("Log in or sign up","Log in")
      if(!html.includes('id=mode hidden disabled')||html.includes('Log in or sign up'))throw Error('Unexpected sign-up controls')
+   }
+   if(!registrationOpen&&process.env.VERCEL_ENV==='preview'){
+     html=html.replace("const kit=creating?{}:undefined","if(creating)throw Error('Preview only. No account was created.');const kit=creating?{}:undefined")
+       .replace("$('notice').textContent=''","$('notice').textContent=creating?'Preview only. Use made-up details.':''")
    }
    await writeFile('public/index.html',protectScripts(html))
    continue
