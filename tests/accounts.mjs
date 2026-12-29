@@ -1,0 +1,116 @@
+// Local-only test environment. No credentials, network access or persistent records.
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {DatabaseSync} from 'node:sqlite'
+import app from '../dist/server/index.js'
+import {database} from '../database.js'
+import {registration,registrationEmail} from '../registration.js'
+
+const source=readFileSync('index.html','utf8')
+function part(a,b){
+ const begin=source.indexOf(a),end=source.indexOf(b,begin)
+ assert(begin>=0&&end>begin,a)
+ return source.slice(begin,end)
+}
+for(const m of source.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1])
+const cryptoSource='const encoder=new TextEncoder(),hex=buf=>Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,"0")).join("");'+part('async function accountId','async function vault')
+const {derive,pack,unpack,backupText,readBackup,validateFile}=new Function(cryptoSource+
+ part('const backupLimit=', 'function backupPayload')+';return {derive,pack,unpack,backupText,readBackup,validateFile}')()
+const state={currency:'USD',items:[{date:'2026-12-17',amount:500,inc:false,note:'Fictional coffee',cat:'Food',wallet:'Cash',labels:['café'],schedule:{day:17,next:'2027-01-17'}}],limits:{'2026-12':1400},
+ goals:[{name:'Laptop',target:100000,saved:0}],archivedGoals:[],categories:[{name:'Media',inc:false}],wallets:['Cash'],startingBalances:[{wallet:'Cash',amount:2000,month:'2026-12'}],plans:[{name:'Food',month:'2026-12',amount:800}],homeOrder:[1,0,3,2],dismissed:['fake']}
+const p={theme:'dark',motion:'auto',state}
+const password='fictional backup password'
+const raw=await backupText(validateFile(p),password)
+assert.deepEqual(await readBackup(raw,password),p)
+assert(!raw.includes('Fictional coffee'))
+await assert.rejects(readBackup(raw,password+'?'))
+const edited=JSON.parse(raw)
+edited.data=(edited.data[0]==='a'?'b':'a')+edited.data.slice(1)
+await assert.rejects(readBackup(JSON.stringify(edited),password))
+for(const invalid of [{items:[{}]},{items:[{...state.items[0],date:'2026-02-30'}]},{homeOrder:[4,1,2,3]},{limits:{bad:'text'}},{currency:'XXX<script>'},{prototype:1}]){
+ assert.throws(()=>validateFile({...p,state:{...state,...invalid}}))
+}
+let blocked=true,storage=null
+const ui={saveWarning:{hidden:true},saveReason:{},resolveSync:{},sync:{}}
+const localStorage={getItem:()=>storage,setItem:(key,value)=>{if(blocked)throw Error('quota');storage=value}}
+const guest=new Function('state','localStorage','$','const key="student-v1",account=null,conflict=null,failed=false;'+
+ part('let guestBaseline=', 'function backupDialog')+part('function statusLine','const resolveSync=')+
+ ';const resolveSync={};return guestSave')(state,localStorage,k=>ui[k])
+assert(!guest());assert(!ui.saveWarning.hidden);assert.match(ui.sync.textContent,/not saved/)
+blocked=false;assert(guest());assert(ui.saveWarning.hidden);assert.deepEqual(JSON.parse(storage),state)
+storage='changed in another tab';assert(!guest());assert.equal(storage,'changed in another tab')
+console.log('Encrypted backup round trip, wrong password, tampering, validation, quota, retry and second-tab protection passed')
+
+// Exercise the Vercel handler with a mock pool, a one-use email inbox and SQLite.
+const db=new DatabaseSync(':memory:')
+db.exec('create table vaults(id text primary key,proof text not null,data text not null,revision integer not null default 1)')
+const mailbox=new Map()
+const request=async(url,init)=>{
+ assert(url.startsWith('https://fake.supabase.co/auth/v1/'))
+ const {email,token}=JSON.parse(init.body)
+ if(url.endsWith('/otp')){mailbox.set(email,'123456');return Response.json({})}
+ if(url.endsWith('scope=local'))return new Response(null,{status:204})
+ if(mailbox.get(email)!==token)return Response.json({},{status:403})
+ mailbox.delete(email)
+ return Response.json({user:{email,email_confirmed_at:'fixture'},access_token:'mock-session'})
+}
+const config={DATABASE_URL:'postgres://bs_runtime.fake:dummy@test.pooler.supabase.com:6543/postgres',SUPABASE_PUBLISHABLE_KEY:'placeholder',SUPABASE_URL:'https://fake.supabase.co'}
+async function pool(){return [{attempts:1}]}
+pool.begin=async fn=>{
+ let scope=null
+ async function tx(parts,id){assert.match(parts[0],/set_config/);scope=id}
+ tx.unsafe=(sql,args)=>{
+  assert(scope&&args.includes(scope))
+  const stmt=db.prepare(sql.replaceAll('broke_student.','').replace(/\$\d+/g,'?'))
+  if(sql.startsWith('SELECT'))return stmt.all(...args)
+  return {count:stmt.run(...args).changes}
+ }
+ return fn(tx)
+}
+const api=readFileSync('api/vault.js','utf8')
+const handler=new Function('createHash','database','app','registration','registrationEmail','process','postgres',
+ api.slice(api.indexOf('const supabaseCA')).replace('export default async function handler','async function handler')+';return handler'
+)(createHash,database,app,(body,env)=>registration(body,env,request),registrationEmail,{env:config},()=>pool)
+async function call(payload,status=200,origin='https://fixture.invalid'){
+ const res={setHeader(){},status(n){this.code=n;return this},json(v){this.result=v}}
+ await handler({method:'POST',headers:{host:'fixture.invalid',origin,'content-type':'application/json'},body:payload},res)
+ assert.equal(res.code,status,payload.action)
+ return res.result
+}
+async function make(email,records){
+ const kit={}
+ const {id,secret,cipher}=await derive(email,'unique mock password '+email,kit)
+ const data=await pack(cipher,JSON.stringify(records))
+ const verification={email,code:'123456'}
+ return {create:{id,secret,action:'create',backup:kit.backup,data,verification},send:{action:'sendCode',id,verification:{email}},login:{action:'login',id,secret},cipher,kit}
+}
+const a=await make('first@example.invalid',state),b=await make('second@example.invalid',{...state,items:[]})
+await call(a.send,503)
+config.REGISTRATION_ENABLED='true'
+await call(a.send,403,'https://untrusted.invalid')
+await call({...a.send,id:b.send.id},400)
+await call({...a.create,verification:undefined},400)
+await call(a.create,403)
+for(const fixture of [a,b]){
+ await call(fixture.send)
+ await call(fixture.create)
+ await call(fixture.create,403)
+}
+await call(a.send)
+await call(a.create,409)
+assert.deepEqual(await unpack(a.cipher,(await call(a.login)).data),state)
+assert.deepEqual((await unpack(b.cipher,(await call(b.login)).data)).items,[])
+await call({...a.login,id:b.login.id},401)
+await call({...a.login,id:b.login.id,action:'save',data:a.create.data,rev:1},401)
+await call({...a.login,action:'recover'},401)
+await call({...a.login,action:'save',data:a.create.data,rev:1})
+await call({...a.login,action:'save',data:a.create.data,rev:1},409)
+assert.equal((await call(b.login)).revision,1)
+const old=await make('legacy_name',state)
+const proof=Array.from(createHash('sha256').update(old.login.secret).digest()).join('.')
+db.prepare('insert into vaults(id,proof,data) values (?,?,?)').run(old.login.id,proof,old.create.data)
+assert.deepEqual(await unpack(old.cipher,(await call(old.login)).data),state)
+assert.equal((await call(old.login)).hasRecovery,false)
+db.close()
+console.log('Mock email, closed registration, origin, mismatched ID, OTP replay, duplicates, legacy login, two-user isolation, invalid recovery and revision conflicts passed')

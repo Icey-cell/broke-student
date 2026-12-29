@@ -28,7 +28,7 @@ const DB={prepare(sql){const s=sqlite.prepare(sql);return {bind(...a){return {fi
 async function call(a,action,data,nextSecret,backup){
  const origin='https://example.invalid'
  const body=JSON.stringify({id:a.id,secret:a.secret,action,data,nextSecret,backup,rev:a.rev})
- const r=await app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body}),{DB})
+ const r=await app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body}),{DB,verifiedId:a.id})
  assert.equal(r.status,200,action)
  return r.json()
 }
@@ -49,7 +49,7 @@ console.log('Fictional vault creation, recovery, password reset, new login and n
 // Local checks use a substitute SQL adapter. No database connection or network requests.
 const {createHash}=await import('node:crypto')
 const api=readFileSync('api/vault.js','utf8')
-const reserve=new Function('createHash',api.slice(api.indexOf('async function reserveAttempt'),api.indexOf('let sql,ready'))+';return reserveAttempt')(createHash)
+const reserve=new Function('createHash',api.slice(api.indexOf('async function reserveAttempt'),api.indexOf('let sql'))+';return reserveAttempt')(createHash)
 const counts=new Map()
 async function fakeSQL(sql,...params){
  if(sql[0].includes('WITH expired')){

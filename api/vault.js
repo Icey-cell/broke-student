@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto'
+import {registration,registrationEmail} from '../registration.js'
 import postgres from 'postgres'
 import app from '../dist/server/index.js'
 import {database} from '../database.js'
@@ -8,8 +9,8 @@ const supabaseCA="-----BEGIN CERTIFICATE-----\nMIIDxDCCAqygAwIBAgIUbLxMod62P2ktC
 function connect(value){
  const settings={max:1,prepare:false,ssl:'verify-full',idle_timeout:20,connect_timeout:8}
  const url=value.trim().replace(/^DATABASE_URL\s*=\s*/,'').replace(/^(['"])(.*)\1$/,'$2')
- const match=url.match(/^postgres(?:ql)?:\/\/(postgres\.[a-z0-9]+):(.+)@([a-z0-9.-]+\.pooler\.supabase\.com):(6543|5432)\/postgres(?:\?.*)?$/i)
- if(!match)return postgres(url,settings)
+ const match=url.match(/^postgres(?:ql)?:\/\/(bs_runtime\.[a-z0-9]+):(.+)@([a-z0-9.-]+\.pooler\.supabase\.com):(6543|5432)\/postgres(?:\?.*)?$/i)
+ if(!match)throw Error('Dedicated database role required')
  const [,username,raw,host,port]=match
  let password=raw
  try{password=decodeURIComponent(raw)}catch{}
@@ -19,7 +20,7 @@ function connect(value){
 async function reserveAttempt(sql,id,ip,action){
  const now=Math.floor(Date.now()/300000)
  const digest=value=>createHash('sha256').update(now+':'+value).digest('hex')
- const kind=['recover','reset'].includes(action)?'recovery':'session'
+ const kind=action==='sendCode'?'mail':action==='create'?'signup':['recover','reset'].includes(action)?'recovery':'session'
  const who=digest(kind+':'+id),source=digest('source:'+ip)
  const counters=await sql`WITH expired AS (
   DELETE FROM broke_student.attempts WHERE bucket < ${now-1}
@@ -28,7 +29,7 @@ async function reserveAttempt(sql,id,ip,action){
  VALUES (${who},${now},1),(${source},${now},1)
  ON CONFLICT (scope) DO UPDATE SET attempts=t.attempts+1
  RETURNING scope,attempts`
- const allowed=counters.every(row=>row.attempts<=(row.scope===who?12:60))
+ const allowed=counters.every(row=>row.attempts<=(row.scope===who?(kind==='mail'?3:12):60))
  // Return slots on success. Do not penalize other accounts on a shared network.
  async function release(){
   await sql`UPDATE broke_student.attempts SET attempts=greatest(0,attempts-1)
@@ -36,7 +37,7 @@ async function reserveAttempt(sql,id,ip,action){
  }
  return {allowed,release}
 }
-let sql,ready
+let sql
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store')
  const origin='https://'+req.headers.host
@@ -45,40 +46,33 @@ export default async function handler(req,res){
  try{
    const body=typeof req.body==='string'?req.body:JSON.stringify(req.body)
    if(Buffer.byteLength(body)>1500000)return res.status(413).json({})
-   const {id,action,secret}=JSON.parse(body)||{}
-   if(action!=='check'&&(!['create','login','recover','reset','rotate','enroll','save'].includes(action)||
+   const payload=JSON.parse(body)||{}
+   const {id,action,secret}=payload
+   const signingUp=action==='sendCode'||action==='create'
+   if(signingUp&&!registrationEmail(payload))return res.status(400).json({})
+   if(!['check','sendCode'].includes(action)&&(!['create','login','recover','reset','rotate','enroll','save'].includes(action)||
      ![id,secret].every(s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s))))return res.status(400).json({})
-   const creating=action==='create'
-   if(creating){
-     const bytes=new TextEncoder().encode(req.headers['x-setup']||'')
-     const digest=Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex')
-     if(digest!=='094c54bff7f795568a257d75872bc2ff415dc1c12cbce4d4cb7f9a9816295d05')return res.status(403).json({})
-   }
    sql??=connect(process.env.DATABASE_URL)
-   ready??=database((query,values=[])=>sql.unsafe(query,values)).catch(e=>{ready=null;throw e})
    if(action==='check'){
-     await ready
      await sql`select 1`
      return res.status(200).json({status:'connected'})
    }
-   const run=DB=>app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body}),{DB})
-   const db=await ready
-   let attempt
-   if(!creating){
-     attempt=await reserveAttempt(sql,id,req.headers['x-real-ip']||req.socket?.remoteAddress||'unknown',action)
-     if(!attempt.allowed){
-       res.setHeader('Retry-After','300')
-       return res.status(429).json({})
-     }
+   const attempt=await reserveAttempt(sql,id,req.headers['x-real-ip']||req.socket?.remoteAddress||'unknown',action)
+   if(!attempt.allowed){
+     res.setHeader('Retry-After','300')
+     return res.status(429).json({})
    }
-   const result=creating?await sql.begin(async tx=>{
-     await tx`select pg_advisory_xact_lock(8127391)`
-     const rows=await tx`select 1 from broke_student.vaults limit 1`
-     if(rows.length)return Response.json({},{status:409})
-     const scoped=await database((q,v=[])=>tx.unsafe(q,v))
-     return run(scoped)
-   }):await run(db)
-   if(attempt&&result.status!==401)await attempt.release().catch(()=>{})
+   if(signingUp){
+     const status=await registration(payload,process.env)
+     if(status!==200||action==='sendCode')return res.status(status).json({})
+   }
+   delete payload.verification
+   const result=await sql.begin(async tx=>{
+     await tx`SELECT set_config('broke_student.vault_id',${id},true)`
+     const DB=await database((q,v=[])=>tx.unsafe(q,v))
+     return app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(payload)}),{DB,verifiedId:signingUp?id:undefined})
+   })
+   if(result.ok)await attempt.release().catch(()=>{})
    res.status(result.status).json(await result.json())
  }catch(e){
    const category = /password authentication|invalid password/i.test(e.message)?'credentials':
@@ -90,4 +84,3 @@ export default async function handler(req,res){
    res.status(503).json({error:'Service temporarily unavailable'})
  }
 }
-

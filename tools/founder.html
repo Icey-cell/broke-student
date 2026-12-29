@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Broke Student · Founder</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:930px;background:#101315;color:#f6faf8;font:16px/1.55 system-ui;padding:5vw 22px}
+header,.row{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+header{font-weight:700}header span{color:#8be6bf;font-size:13px;letter-spacing:.1em}
+h1{font-size:clamp(32px,6vw,58px);letter-spacing:-.055em;margin:38px 0 0}
+p,small{color:#b0beb9}p{margin:6px 0 22px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(212px,1fr));gap:12px}
+article,details{padding:20px;border:1px solid #2a3533;background:#191e20;border-radius:18px;margin-bottom:4px}
+b{display:block;font-size:38px;letter-spacing:-.04em}progress{display:block;accent-color:#57dfae;width:100%;height:12px;margin:10px 0}
+summary,button{cursor:pointer;font-weight:600}details{margin:20px 0}button{border:0;background:#71e6b9;color:#102820;border-radius:24px;padding:12px 20px;font-size:15px}
+textarea,pre{white-space:pre-wrap;overflow-wrap:anywhere;display:block;width:100%;font-size:14px;background:#101315;color:#cdecdc;padding:16px;border-radius:10px;border:1px solid #33403b;margin:12px 0}
+#error{color:#ffaf9a}
+</style>
+<header>Broke Student <span>FOUNDER &nbsp; / &nbsp; OFFLINE</span></header>
+<h1>Account overview</h1>
+<p id="stamp">Load a summary from Supabase to see current counts.</p>
+<section>
+<article>Synced accounts<b id="accounts">—</b><small>Excludes browser-only guests</small></article>
+<article>Recovery enabled<b id="recovery">—</b><small>Users still need to keep their key</small></article>
+<article>Database size<b id="usage">—</b><progress id="bar" max="500" value="0"></progress><small>Approximate · 500 MB free limit</small></article>
+<article>New in 7 days<b id="new7">—</b></article>
+<article>Updated in 7 days<b id="updated7">—</b></article>
+<article>Updated in 30 days<b id="updated30">—</b></article>
+</section>
+<p>Updates include sync and account changes. They don’t measure visits or retention. A dash means the metric is unavailable.</p>
+<details open id="refresh"><summary>Refresh from Supabase</summary>
+<p>Open Broke Student in Supabase. Choose SQL Editor → New query. Run the query below and copy the summary cell here. Use the second query only after the account migration.</p>
+<pre>select json_build_object(
+ 'accounts',count(*),
+ 'recovery',count(*) filter(where left(data,3)='R1:'),
+ 'dbBytes',pg_database_size(current_database()),
+ 'asOf',now()
+) as summary from broke_student.vaults;
+</pre>
+<details><summary>After migration</summary><pre>-- Run as the project owner in the private Supabase SQL Editor after migration.
+-- Only aggregate counts leave this query. Changes include resets and key updates.
+select json_build_object(
+ 'accounts',count(*),
+ 'new7',count(*) filter(where created_at >= now()-interval '7 days'),
+ 'updated7',count(*) filter(where changed_at >= now()-interval '7 days'),
+ 'updated30',count(*) filter(where changed_at >= now()-interval '30 days'),
+ 'recovery',count(*) filter(where left(data,3)='R1:'),
+ 'dbBytes',pg_database_size(current_database()),
+ 'asOf',now()
+) as summary from broke_student.vaults;
+</pre></details>
+<label for="input">Summary only. Never paste keys or individual records.</label>
+<textarea id="input" autocomplete="off" spellcheck="false" rows="3" maxlength="1500"></textarea>
+<div class="row"><button id="load">Show overview</button><button id="demo">See fictional example</button></div>
+<div id="error" role="alert"></div></details>
+<small>This page works offline. It sends no data and writes nothing to browser storage.</small>
+<script>
+const el=id=>document.getElementById(id)
+function draw(obj,demo=false){
+ let v=Array.isArray(obj)?obj[0]:obj
+ v=v?.summary??v
+ if(typeof v==='string')v=JSON.parse(v)
+ const metrics=['accounts','recovery','new7','updated7','updated30']
+ if(!v||Object.keys(v).some(k=>![...metrics,'dbBytes','asOf'].includes(k))||
+ ![v.accounts,v.recovery,v.dbBytes,...metrics.slice(2).map(k=>v[k]??0)].every(x=>Number.isSafeInteger(x)&&x>=0)||
+ !Number.isFinite(Date.parse(v.asOf)))throw Error()
+ el('stamp').textContent=demo?'Fictional example · no live data':'Snapshot · '+new Date(v.asOf).toLocaleString()
+ for(const id of metrics)el(id).textContent=v[id]??'—'
+ el('usage').textContent=(v.dbBytes/1e6).toFixed(1)+' MB'
+ el('bar').value=v.dbBytes/1e6
+ el('input').value='';el('error').textContent=''
+ el('refresh').open=false
+}
+el('load').onclick=()=>{
+ try{draw(JSON.parse(el('input').value))}
+ catch{el('error').textContent='Paste only the summary JSON from the query.'}
+}
+el('demo').onclick=()=>draw({accounts:42,recovery:39,dbBytes:14200000,new7:5,updated7:16,updated30:29,asOf:new Date().toISOString()},true)
+</script></html>

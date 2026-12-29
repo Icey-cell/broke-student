@@ -613,20 +613,30 @@ aside svg,#preferences svg{flex-shrink:0}
 #panel .scanGuide ol{margin:5px 0 0;padding-left:20px}
 #panel .scanGuide li+li{margin-top:6px}
 #panel .accessForm .formHelp{text-align:left;color:var(--muted);font-size:14px;line-height:1.5}
+#saveWarning:not([hidden]){position:fixed;bottom:calc(88px + env(safe-area-inset-bottom));z-index:1000;left:50%;transform:translateX(-50%);width:min(510px,92vw);border:1px solid var(--red);border-radius:16px;padding:15px;background:var(--card);box-shadow:0 8px 30px #0003;font-size:14px}
+#saveWarning button{padding:8px 12px 0 0;color:var(--green);font-weight:600;display:inline-block;width:auto}
+#profileName{max-width:65%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#verifyGroup[hidden]{display:none}
+#fileStatus{font-size:14px}
 </style>
 <dialog id=gate>
 <div class=lockup>Broke Student</div>
 <h2 id=heading>Welcome</h2>
 <form id=loginForm>
-<label>Username<input id=userName autocomplete=username required pattern="[a-zA-Z0-9_]{3,32}" title="Use 3–32 letters, numbers or underscores" autocapitalize=none spellcheck=false></label>
+<label><span id=identityLabel>Email or existing username</span><input id=userName autocomplete=username required maxlength=254 autocapitalize=none spellcheck=false></label>
+<div id=verifyGroup hidden>
+<button id=sendCode type=button class=text>Send email code</button>
+<label>Email code<input id=emailCode inputmode=numeric autocomplete=one-time-code pattern="[0-9]{6,10}" maxlength=10 disabled></label>
+</div>
 <label>Password<input type=password id=pass autocomplete=current-password required minlength=12 maxlength=200></label>
 <button type=button class=text id=forgot>Forgot password?</button>
-<label style="display:flex;align-items:center;gap:10px"><input type=checkbox checked id=stay style="width:18px;min-height:18px;margin:0;accent-color:var(--green)">Stay signed in for 30 days on this device</label><p id=notice></p><p id=problem role=alert></p>
+<label style="display:flex;align-items:center;gap:10px"><input type=checkbox id=stay style="width:18px;min-height:18px;margin:0;accent-color:var(--green)">Stay signed in for 30 days on this device</label><p id=notice></p><p id=problem role=alert></p>
 <button class=primary id=submitLogin>Log in</button>
 </form>
 <button class=text id=mode>Create account</button>
 <button id=guest>Continue as guest</button><p>Guest records stay in this browser. Anyone using this browser profile can see them.</p>
 </dialog>
+<div role=alert id=saveWarning hidden><div id=saveReason></div><button class=text id=retryGuest>Retry</button><button class=text id=emergencyBackup>Download backup</button></div>
 <main id=main></main><footer><button class=text onclick="customize()">Arrange Home</button><small id=sync></small><button class=text onclick="downloadData()">Export CSV</button></footer><dialog id=box></dialog>
 <script>
 const key='student-v1',now=()=>new Date(),iso=d=>new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10),today=()=>iso(now()),esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -639,7 +649,7 @@ document.getElementById('theme').onclick=()=>{
  localStorage.setItem(themeKey,document.documentElement.dataset.theme==='dark'?'light':'dark')
  applyTheme()
 }
-window.onstorage=e=>{if(e.key==='bs-access-v1'&&account&&e.newValue!=='member')return location.reload();if(account&&e.key!==themeKey)return;if(e.key==='bs-motion'){motionMode.value=e.newValue||'auto';syncMotion();return animateVisible()}if(e.key===themeKey)return applyTheme();if(!box.open)location.reload();else alert('Another tab changed your data. Reload before saving.')}
+window.onstorage=e=>{if(guestError)return;if(e.key==='bs-access-v1'&&account&&e.newValue!=='member')return location.reload();if(account&&e.key!==themeKey)return;if(e.key==='bs-motion'){motionMode.value=e.newValue||'auto';syncMotion();return animateVisible()}if(e.key===themeKey)return applyTheme();if(e.key!==key&&e.key!==modeKey&&e.key!==null)return;if(!box.open&&!panel.open&&!gateEl.open)location.reload();else alert('Another tab changed your data. Reload before saving.')}
 const currentMonth=()=>today().slice(0,7)
 let observedMonth=currentMonth(),midnightTimer
 function move(n){
@@ -1528,6 +1538,8 @@ function setupMenu(side){
    <div class="menuTitle">App &amp; data</div>
    <div class="menuGroup">
     <button id="install" onclick="installApp()">${menuIcon('install')}Install app${chevron}</button>
+    <button onclick="backupDialog(false)">${menuIcon('export')}Download backup</button>
+    <button onclick="backupDialog(true)">${menuIcon('install')}Restore backup</button>
     <button onclick="downloadData()">${menuIcon('export')}Export CSV</button>
     <a ${supportLink}>${menuIcon('heart')}Support Broke Student${menuIcon('external')}</a>
    </div>
@@ -2735,16 +2747,153 @@ async function unpack(cipher,data){
  const bytes=Uint8Array.from(atob(data),x=>x.charCodeAt(0))
  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},cipher,bytes.slice(12))))
 }
-async function vault(a,action,data,nextSecret,backup){
- const r=await fetch('/vault',{signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(15000):undefined,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:a.id,secret:a.secret,action,data,nextSecret,backup,rev:a.rev})})
+async function vault(a,action,data,nextSecret,backup,verification){
+ const r=await fetch('/vault',{signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(15000):undefined,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:a.id,secret:a.secret,action,data,nextSecret,backup,rev:a.rev,verification})})
+ if(['create','sendCode'].includes(action)){
+  if(r.status===503)throw Error('Sign-up is unavailable here. You can continue as a guest and download a backup.')
+  if(r.status===403)throw Error('Check your email and code, or request a new code.')
+  if(r.status===400)throw Error('Check the email address and code.')
+ }
  if(r.status===429)throw Object.assign(Error('Too many attempts. Wait five minutes before trying again.'),{status:429})
- if(r.status===401&&['recover','reset'].includes(action))throw Error('Check your username and recovery key. Use the most recent key.')
+ if(r.status===401&&['recover','reset'].includes(action))throw Error('Check your email or username and recovery key. Use the most recent key.')
  if(r.status===409&&action==='reset')throw Error('Choose a different password and check that your recovery key is still current.')
- if(!r.ok)throw Object.assign(Error(r.status===409?(action==='create'?'Username taken. Try another.':'Another device saved changes. Export your edits before reloading.'):r.status===401?'Incorrect username or password.':r.status===413?'Account size limit reached.':'Connection failed. Try again.'),{status:r.status})
+ if(!r.ok)throw Object.assign(Error(r.status===409?(action==='create'?'Account already exists. Sign in or use your recovery key.':'Another device saved changes. Export your edits before reloading.'):r.status===401?'Check your email or username and password.':r.status===413?'Account size limit reached.':'Connection failed. Try again.'),{status:r.status})
  return r.json()
 }
+// A portable backup contains financial state and preferences, never sign-in material.
+const backupLimit=16*1024*1024
+async function fileCipher(passphrase,salt){
+ const base=await crypto.subtle.importKey('raw',encoder.encode(passphrase),'PBKDF2',false,['deriveKey'])
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:encoder.encode('bs-file-v1:'+salt),iterations:600000},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+async function backupText(payload,passphrase){
+ if(passphrase.length<12)throw Error('Use at least 12 characters.')
+ const salt=hex(crypto.getRandomValues(new Uint8Array(16)))
+ const data=await pack(await fileCipher(passphrase,salt),JSON.stringify(payload))
+ const out=JSON.stringify({format:'broke-student/1',salt,data})
+ if(out.length>backupLimit)throw Error('This backup is too large. Keep your original records.')
+ return out
+}
+function validateFile(p){
+ const fail=()=>{throw Error('This file has invalid records. Nothing was replaced.')}
+ const obj=o=>!!o&&Object.getPrototypeOf(o)===Object.prototype
+ const num=Number.isSafeInteger,str=s=>typeof s==='string'
+ const array=(a,f)=>Array.isArray(a)&&a.every(f)
+ const month=m=>str(m)&&/^\d{4}-(0[1-9]|1[012])$/.test(m)
+ const date=d=>str(d)&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
+ function check(x,depth=0){
+  if(depth>7)fail()
+  if(x===null||typeof x!=='object')return
+  for(const [k,v] of Object.entries(x)){
+   if(['__proto__','constructor','prototype'].includes(k))fail()
+   check(v,depth+1)
+  }
+ }
+ check(p)
+ if(!obj(p)||!obj(p.state)||!['light','dark'].includes(p.theme)||!['on','off','auto'].includes(p.motion))fail()
+ const s=p.state
+ if(Object.keys(s).some(k=>!'currency items limits categories goals archivedGoals startingBalances wallets defaultWallet plans homeOrder dismissed'.split(' ').includes(k)))fail()
+ if(s.homeOrder!==undefined&&(!array(s.homeOrder,num)||s.homeOrder.slice().sort().join()!=='0,1,2,3'))fail()
+ if(!str(s.currency)||!/^[A-Z]{3}$/.test(s.currency)||!obj(s.limits)||!Object.entries(s.limits).every(([m,n])=>month(m)&&num(n)))fail()
+ const fields=(x,list)=>obj(x)&&list.split(' ').every(k=>x[k]===undefined||str(x[k]))
+ if(!array(s.items,x=>fields(x,'cat note wallet merchant goalId')&&date(x.date)&&num(x.amount)&&str(x.cat)&&str(x.note)
+  &&(x.labels===undefined||array(x.labels,str))&&(!x.schedule||(date(x.schedule.next)&&num(x.schedule.day)&&x.schedule.day>=1&&x.schedule.day<=31))))fail()
+ for(const k of ['goals','archivedGoals'])if(!array(s[k]??[],g=>fields(g,'name preferredWallet id')&&str(g.name)&&num(g.target)&&num(g.saved??0)))fail()
+ if(!array(s.plans??[],b=>fields(b,'name cat w label')&&str(b.name)&&num(b.amount)&&month(b.month))
+ ||!array(s.startingBalances??[],b=>obj(b)&&str(b.wallet)&&num(b.amount)&&month(b.month))
+ ||!array(s.categories??[],c=>obj(c)&&str(c.name))||!array(s.wallets??[],str)||!array(s.dismissed??[],str)
+ ||(s.defaultWallet!==undefined&&!str(s.defaultWallet))||!array(s.homeOrder??[],num))fail()
+ return p
+}
+async function readBackup(raw,password){
+ if(raw.length>backupLimit)throw Error('File too large.')
+ let p
+ try{
+  const file=JSON.parse(raw)
+  if(file.format!=='broke-student/1'||!/^[0-9a-f]{32}$/.test(file.salt)||typeof file.data!=='string')throw Error()
+  p=await unpack(await fileCipher(password,file.salt),file.data)
+ }catch{throw Error('Wrong backup password or damaged file. Your records haven’t changed.')}
+ return validateFile(p)
+}
+function backupPayload(){
+ return {state,theme:document.documentElement.dataset.theme,motion:motionMode.value,created:new Date().toISOString()}
+}
+function offerFile(data){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}))
+ link.download='Broke-Student-'+new Date().toISOString().replace(/[:.]/g,'-')+'.bsbackup'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+let guestBaseline=null, guestError=false
+function guestSave(){
+ try{
+  if(localStorage.getItem(key)!==guestBaseline)throw Error('changed')
+  const raw=JSON.stringify(state)
+  localStorage.setItem(key,raw)
+  guestBaseline=raw
+  guestError=false
+ }catch(e){
+  guestError=true
+  $('saveReason').textContent=e.message==='changed'?'Another tab changed your records. Download a backup before reloading.':'Unsaved changes. Free up space and retry, or download a backup before leaving.'
+ }
+ $('saveWarning').hidden=!guestError
+ statusLine()
+ return !guestError
+}
+function backupDialog(restore){
+ $('settingsDialog').close()
+ if(restore&&account&&(dirty||writing||failed||uploading||conflict||pending||!navigator.onLine))return alert('Finish syncing online before restoring an account backup.')
+ const intro=restore?'Choose your own backup. This replaces '+(account?'synced account':'guest')+' records and display settings. Download your current backup first to keep both.':'Includes transactions, wallets, categories, budgets, goals and display settings. Keep this password somewhere safe. It cannot be reset.'
+ const session=account,version=localVersion,baseline=guestBaseline
+ const controls=restore?'<label>Backup file<input id=backupInput type=file accept=".bsbackup" required></label>':''
+ displayPanel(restore?'Restore backup':'Download backup','<form id=fileForm class=accessForm><p class=formHelp>'+intro+'</p>'+controls+
+  '<label>Backup password<input id=filePass type=password required minlength=12 maxlength=200 autocomplete="'+(restore?'off':'new-password')+'" placeholder="At least 12 characters"></label>'+
+  (restore?'':'<label>Confirm backup password<input id=fileCheck type=password autocomplete=new-password required></label>')+
+  '<p role=alert id=fileStatus></p><button class=primary>'+(restore?'Review backup':'Download encrypted file')+'</button></form>')
+ $('fileForm').onsubmit=async e=>{
+  e.preventDefault()
+  const msg=$('fileStatus'),pass=$('filePass').value,form=e.target
+  form.inert=true
+  msg.textContent=restore?'Checking file…':'Preparing backup…'
+  try{
+   if(!restore){
+    if(pass!==$('fileCheck').value)throw Error('The passwords must match.')
+    const data=await backupText(validateFile(backupPayload()),pass)
+    if(panel.open&&form.isConnected){offerFile(data);form.reset();msg.textContent='Check your downloads for the .bsbackup file.'}
+    return
+   }
+   const file=$('backupInput').files[0]
+   if(!file||file.size>backupLimit)throw Error('Select a backup up to 16 MB.')
+   const p=await readBackup(await file.text(),pass)
+   if(!panel.open||!form.isConnected||account!==session)return
+   if(!confirm('Restore '+p.state.items.length+' transactions ('+p.state.currency+') and all saved settings? This replaces '+(account?'records for '+account.name+' across synced devices.':'guest data on this device.')))return
+   if(account){
+    const data=await pack(account.cipher,JSON.stringify(p.state))
+    if(data.length>1400000)throw Error('File exceeds the account limit. Restore as a guest instead.')
+    if(!panel.open||!form.isConnected||account!==session||localVersion!==version||pending||dirty||writing||uploading||failed||conflict||!navigator.onLine)throw Error('Changes detected. Sync and review again.')
+    checkpoint(account,data,true)
+    state=p.state;dirty=true
+   }else{
+   if(baseline!==guestBaseline||localStorage.getItem(key)!==guestBaseline)throw Error('Data changed in another tab. Back up and reload first.')
+   const raw=JSON.stringify(p.state)
+   localStorage.setItem(key,raw)
+   guestBaseline=raw;state=p.state;guestError=false;$('saveWarning').hidden=true
+   }
+   try{localStorage.setItem(themeKey,p.theme);localStorage.setItem('bs-motion',p.motion)}catch{alert('Records restored. Unable to save display preferences.')}
+   if(!account)return location.reload()
+   motionMode.value=p.motion;applyTheme();syncMotion()
+   panel.close();statusLine();flushQueue();render();checkMonthly()
+  }catch(err){msg.textContent=err.name==='QuotaExceededError'?'Not enough space. Your current records are unchanged.':err.message}
+  finally{form.inert=false}
+ }
+}
+$('retryGuest').onclick=()=>{if(account){if(conflict)return resolveSync.onclick();if(failed)syncNow();else flushQueue()}else if(guestSave())render()}
+$('emergencyBackup').onclick=()=>backupDialog(false)
+
+let syncIssue=''
 function save(){
- if(!account){try{localStorage.setItem(key,JSON.stringify(state))}catch{alert('Guest storage unavailable. Export before leaving.')}}
+ if(!account)guestSave()
  else syncNow()
  box.close();render()
 }
@@ -2761,7 +2910,14 @@ function checkpoint(a,data,queued){
 }
 function statusLine(){
  const s=$('sync')
- s.textContent=failed?'Unable to save on this device. Export before leaving.':!account?'Guest · Saved in this browser':writing?'Saving…':conflict?'Sync needs review':dirty?(uploading?'Syncing…':'Saved on device · Waiting to sync'):navigator.onLine?'Saved to account':'Offline · Saved on device'
+ if(account){
+  const issue=failed?'Unable to save changes. Retry or download a backup before leaving.':conflict?'Sync paused. Review the changes before continuing.':dirty&&!navigator.onLine&&!writing?'Saved on this device. Sync will resume when online.':dirty?syncIssue:''
+  $('saveWarning').hidden=!issue
+  $('saveReason').textContent=issue
+  $('retryGuest').textContent=conflict?'Review changes':'Retry'
+  $('retryGuest').disabled=!!(writing||uploading)
+ }
+ s.textContent=guestError?'Guest · Changes not saved':failed?'Unable to save on this device. Export before leaving.':!account?'Guest · Browser only · Download a backup in Settings':writing?'Saving…':conflict?'Sync needs review':dirty?(uploading?'Syncing…':'Saved on device · Waiting to sync'):navigator.onLine?'Saved to account':'Offline · Saved on device'
  $('resolveSync').hidden=!conflict
 }
 const resolveSync=document.createElement('button')
@@ -2780,7 +2936,7 @@ function syncNow(){
 }
 async function flushQueue(){
  if(!account||pending||failed||uploading||writing||!dirty||conflict||!navigator.onLine)return
- uploading=true;statusLine()
+ uploading=true;syncIssue='';statusLine()
  const a=account
  try{
   const local=cached(a)
@@ -2806,17 +2962,13 @@ async function flushQueue(){
   checkpoint(a,latest.data,dirty)
   if(dirty)setTimeout(flushQueue,0)
  }catch(e){
-  if(e.status===413){failed=true;alert(e.message)}
+  syncIssue=e.status===413?'Account limit reached. Download a backup.':'Sync failed. Your changes are on this device only. Retry when connected.'
  }finally{uploading=false;statusLine()}
 }
 resolveSync.onclick=()=>{
  if(!conflict)return
  displayPanel('Review changes','<p>'+(conflict.locked?'Your login has changed. Export your local records before signing in again.':'Another device saved a different version. Choose which complete set of records to keep. You can download a backup first.')+'</p><button class=primary id=offlineBackup>Download local backup</button>'+(conflict.locked?'':'<button class=primary id=keepLocal>Keep this device’s records</button>')+'<button class=primary id=keepRemote>Use account records</button>')
- $('offlineBackup').onclick=()=>{
-  const link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}))
-  link.download='Broke-Student-private-backup.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
- }
+ $('offlineBackup').onclick=()=>backupDialog(false)
  if(!conflict.locked)$('keepLocal').onclick=()=>{
   if(writing||!confirm('Replace account records with this device’s records?'))return
   account.rev=conflict.revision
@@ -2873,18 +3025,35 @@ window.addEventListener('pageshow',()=>setTimeout(flushQueue,450))
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(flushQueue,450)})
 setInterval(flushQueue,20000)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/offline-sw.js',{updateViaCache:'none'}).catch(()=>{$('sync').after('Offline launch unavailable. Reload online to try again.')})
-window.addEventListener('beforeunload',e=>{if(pending||failed||writing){e.preventDefault();e.returnValue=true}})
+window.addEventListener('beforeunload',e=>{if(guestError||pending||failed||writing){e.preventDefault();e.returnValue=true}})
+$('sendCode').onclick=async()=>{
+ const input=$('userName')
+ if(!input.reportValidity())return
+ const email=input.value.trim().toLowerCase()
+ gateEl.inert=true
+ try{
+  $('problem').textContent='Requesting code…'
+  await vault({id:await accountId(email)},'sendCode',undefined,undefined,undefined,{email})
+  $('problem').textContent='Check your inbox for a code. Keep it private.'
+ }catch(e){$('problem').textContent=e.message}
+ finally{gateEl.inert=false}
+}
 function changeMode(){
+ $('userName').type=creating?'email':'text'
+ $('identityLabel').textContent=creating?'Email':'Email or existing username'
+ $('verifyGroup').hidden=$('emailCode').disabled=!creating
+ $('emailCode').required=creating
+ $('emailCode').value=''
  $('forgot').hidden=creating
  $('heading').textContent=creating?'Create an account':'Welcome back'
  $('submitLogin').textContent=creating?'Create account':'Log in'
  $('mode').textContent=creating?'Already registered? Log in':'Create an account'
- $('notice').textContent=creating?'Use a unique password of 12+ characters. Your records are encrypted. Save the recovery key shown after signup.':'Use your Broke Student username and password on any device.'
+ $('notice').textContent=creating?'Use a unique password of 12+ characters. Keep your recovery key. Email alone can’t reset your password.':'Sign in to sync across devices. Guest data stays in this browser.'
  $('pass').autocomplete=creating?'new-password':'current-password'
  $('problem').textContent=''
 }
 function enterApp(){
- gateEl.close();$('pass').value='';firstPaint=true;render();checkMonthly()
+ gateEl.close();$('emailCode').value='';$('pass').value='';firstPaint=true;render();checkMonthly()
  recoveryButton.style.display=account?'flex':'none'
  recoveryButton.querySelector('span').textContent=account?.hasRecovery?'Recovery key':'Set up recovery key'
  resetButton.style.display=account?'flex':'none'
@@ -2898,15 +3067,20 @@ $('loginForm').onsubmit=async e=>{
  gateEl.inert=true;$('problem').textContent=creating?'Creating account…':'Unlocking…'
  try{
  if(!navigator.onLine)throw Error('Connect to the internet to log in or create an account.')
- const name=$('userName').value.toLowerCase()
+ const name=$('userName').value.trim().toLowerCase()
  const kit=creating?{}:undefined
  const a=await derive(name,$('pass').value,kit)
  let next={currency:'USD',items:[],limits:{}}
- if(creating&&localStorage.getItem(key)&&confirm('Copy the guest records on this browser into your new account? Cancel starts an empty account.'))next=JSON.parse(localStorage.getItem(key))
+ if(creating&&localStorage.getItem(key)&&confirm('Copy this browser’s guest records into your new account? The original stays visible in guest mode. Cancel starts an empty account.'))next=JSON.parse(localStorage.getItem(key))
  const initial=creating?await pack(a.cipher,JSON.stringify(next)):undefined
- const result=await vault(a,creating?'create':'login',initial,undefined,kit?.backup)
+ const result=await vault(a,creating?'create':'login',initial,undefined,kit?.backup,creating?{email:name,code:$('emailCode').value}:undefined)
  if(creating)Object.assign(result,{data:initial,hasRecovery:true})
- next=await openRecords(a,result)
+ try{next=await openRecords(a,result)}catch(e){
+  if(!creating)throw e
+  promptLogin()
+  showRecoveryKey(name,kit.code,'Account created. Free up browser storage and log in.')
+  return
+ }
  account={...a,name}
  try{await remember(account)}catch{alert('This browser could not remember your login. You can still use this session.')}
  state=next;enterApp()
@@ -2940,8 +3114,13 @@ async function remember(a){
  localStorage.setItem(modeKey,'member')
 }
 function guestAccess(){
- localStorage.setItem(modeKey,'guest')
- state=JSON.parse(localStorage.getItem(key)||'null')||{currency:'USD',items:[],limits:{}}
+ try{
+  guestBaseline=localStorage.getItem(key)
+  const next=JSON.parse(guestBaseline||'null')
+  if(guestBaseline!==null&&(!Array.isArray(next?.items)||!next.limits))throw Error()
+  state=next||{currency:'USD',items:[],limits:{}}
+ }catch{promptLogin();$('problem').textContent='Cannot open your browser records. Keep this browser data and check your storage settings.';return}
+ try{localStorage.setItem(modeKey,'guest')}catch{}
  account=null
  enterApp()
 }
@@ -2978,6 +3157,7 @@ gateEl.oncancel=e=>e.preventDefault()
 $('mode').onclick=()=>{creating=!creating;changeMode()}
 $('guest').onclick=guestAccess
 $('account').onclick=async()=>{
+ if(guestError)return alert('Retry saving or download a backup before switching accounts.')
  if(!account){$('settingsDialog').close();return promptLogin()}
  if(pending||failed||dirty||uploading)return alert('Save or export your changes before logging out.')
  if(!cached(account)?.queued)localStorage.removeItem(cacheKey(account))
@@ -3062,12 +3242,12 @@ recoveryButton.onclick=()=>{
 }
 $('forgot').onclick=()=>{
  secureForm('Verify your account',`
- <p class=formHelp>Enter your username and the recovery key you saved. Then you can choose a new password.</p>
- <label>Username<input id=rotateUser required autocomplete=username autocapitalize=none pattern="[a-zA-Z0-9_]{3,32}"></label>
+ <p class=formHelp>Enter your email or existing username and the recovery key you saved. Then you can choose a new password.</p>
+ <label>Email or existing username<input id=rotateUser required autocomplete=username autocapitalize=none maxlength=254></label>
  <label>Recovery key<input type=password id=recoveryCode autocomplete=off required maxlength=100 placeholder="Enter or paste your key"></label>
  <details><summary>Don’t have a key?</summary><p>Check your saved passwords or your downloaded recovery key. If you know your password, sign in and set up a key in Settings. Without the password or a recovery key, we can’t restore encrypted records.</p></details>`,
  'Continue',async()=>{
-  const name=$('rotateUser').value.toLowerCase()
+  const name=$('rotateUser').value.trim().toLowerCase()
   $('accessStatus').textContent='Verifying recovery key…'
   const recovery=await recoverRecords(name,$('recoveryCode').value)
   passwordForm(name,recovery)
