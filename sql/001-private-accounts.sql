@@ -18,6 +18,7 @@ begin
  new.changed_at := now();
  return new;
 end;
+$$;
 revoke all on function broke_student.stamp_write() from public, anon, authenticated;
 drop trigger if exists stamp_write on broke_student.vaults;
 create trigger stamp_write before insert or update on broke_student.vaults
