@@ -24,9 +24,10 @@ drop trigger if exists stamp_write on broke_student.vaults;
 create trigger stamp_write before insert or update on broke_student.vaults
  for each row execute function broke_student.stamp_write();
 
--- A new login with no password cannot connect until provisioned separately.
+-- The server switches to this non-login role only inside each transaction.
 -- Fail if a similarly named role already exists. Do not reuse an unknown login.
-create role bs_runtime login nosuperuser nocreatedb nocreaterole noinherit noreplication nobypassrls;
+create role bs_runtime nologin noinherit;
+grant bs_runtime to postgres;
 revoke all on schema broke_student from public, anon, authenticated;
 revoke all on broke_student.vaults, broke_student.attempts from public, anon, authenticated;
 grant usage on schema broke_student to bs_runtime;

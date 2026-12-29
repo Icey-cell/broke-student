@@ -9,8 +9,8 @@ const supabaseCA="-----BEGIN CERTIFICATE-----\nMIIDxDCCAqygAwIBAgIUbLxMod62P2ktC
 function connect(value){
  const settings={max:1,prepare:false,ssl:'verify-full',idle_timeout:20,connect_timeout:8}
  const url=value.trim().replace(/^DATABASE_URL\s*=\s*/,'').replace(/^(['"])(.*)\1$/,'$2')
- const match=url.match(/^postgres(?:ql)?:\/\/(bs_runtime\.[a-z0-9]+):(.+)@([a-z0-9.-]+\.pooler\.supabase\.com):(6543|5432)\/postgres(?:\?.*)?$/i)
- if(!match)throw Error('Dedicated database role required')
+ const match=url.match(/^postgres(?:ql)?:\/\/((?:postgres|bs_runtime)\.[a-z0-9]+):(.+)@([a-z0-9.-]+\.pooler\.supabase\.com):(6543|5432)\/postgres(?:\?.*)?$/i)
+ if(!match)throw Error('Use the configured Supabase pooler')
  const [,username,raw,host,port]=match
  let password=raw
  try{password=decodeURIComponent(raw)}catch{}
@@ -38,6 +38,14 @@ async function reserveAttempt(sql,id,ip,action){
  return {allowed,release}
 }
 let sql
+// Only the transaction uses this role. Fail closed if the grant is missing.
+async function scoped(run){
+ return sql.begin(async tx=>{
+   await tx`SET LOCAL ROLE bs_runtime`
+   return run(tx)
+ })
+}
+const counterQuery=(parts,...args)=>scoped(tx=>tx(parts,...args))
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store')
  const origin='https://'+req.headers.host
@@ -54,10 +62,18 @@ export default async function handler(req,res){
      ![id,secret].every(s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s))))return res.status(400).json({})
    sql??=connect(process.env.DATABASE_URL)
    if(action==='check'){
-     await sql`select 1`
+     await scoped(async tx=>{
+       const [check]=await tx`SELECT current_user = 'bs_runtime' AND
+         row_security_active('broke_student.vaults') AND
+         row_security_active('broke_student.attempts') AND
+         NOT EXISTS (SELECT id FROM broke_student.vaults) AND
+         has_column_privilege('broke_student.vaults','revision','UPDATE') AND
+         has_table_privilege('broke_student.attempts','INSERT') AS isolated`
+       if(!check?.isolated)throw Error('Storage checks failed')
+     })
      return res.status(200).json({status:'connected'})
    }
-   const attempt=await reserveAttempt(sql,id,req.headers['x-real-ip']||req.socket?.remoteAddress||'unknown',action)
+   const attempt=await reserveAttempt(counterQuery,id,req.headers['x-real-ip']||req.socket?.remoteAddress||'unknown',action)
    if(!attempt.allowed){
      res.setHeader('Retry-After','300')
      return res.status(429).json({})
@@ -67,7 +83,7 @@ export default async function handler(req,res){
      if(status!==200||action==='sendCode')return res.status(status).json({})
    }
    delete payload.verification
-   const result=await sql.begin(async tx=>{
+   const result=await scoped(async tx=>{
      await tx`SELECT set_config('broke_student.vault_id',${id},true)`
      const DB=await database((q,v=[])=>tx.unsafe(q,v))
      return app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(payload)}),{DB,verifiedId:signingUp?id:undefined})

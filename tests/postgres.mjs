@@ -44,17 +44,21 @@ function asClient(client){
  tagged.unsafe=run
  return tagged
 }
-await pg.exec('set role bs_runtime')
 export const client=asClient(pg)
 client.begin=async fn=>{
- const result=await pg.transaction(tx=>fn(asClient(tx)))
- assert.equal((await pg.query('select count(id)::int n from broke_student.vaults')).rows[0].n,0)
+ const result=await pg.transaction(async tx=>{
+  const value=await fn(asClient(tx))
+  assert.equal((await tx.query('select current_user as role')).rows[0].role,'bs_runtime')
+  return value
+ })
+ const [row]=(await pg.query("select current_user as role, nullif(current_setting('broke_student.vault_id',true),'') is null as cleared")).rows
+ assert.equal(row.role,'postgres')
+ assert.equal(row.cleared,true)
  return result
 }
 export async function loadLegacy(id,proof,data){
  await pg.exec('reset role')
  await pg.query('insert into broke_student.vaults(id,proof,data) values ($1,$2,$3)',[id,proof,data])
- await pg.exec('set role bs_runtime')
 }
 export async function finish(){
  await pg.exec('reset role')

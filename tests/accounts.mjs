@@ -60,9 +60,15 @@ const config={DATABASE_URL:'postgres://bs_runtime.fake:dummy@test.pooler.supabas
 async function pool(){return [{attempts:1}]}
 pool.begin=async fn=>{
  let scope=null
- async function tx(parts,id){assert.match(parts[0],/set_config/);scope=id}
+ let restricted=false
+ async function tx(parts,id){
+  if(parts[0]==='SET LOCAL ROLE bs_runtime'){restricted=true;return}
+  assert(restricted)
+  if(parts[0].includes('broke_student.attempts'))return [{attempts:1}]
+  assert.match(parts[0],/set_config/);scope=id
+ }
  tx.unsafe=(sql,args)=>{
-  assert(scope&&args.includes(scope))
+  assert(restricted&&scope&&args.includes(scope))
   const stmt=db.prepare(sql.replaceAll('broke_student.','').replace(/\$\d+/g,'?'))
   if(sql.startsWith('SELECT'))return stmt.all(...args)
   return {count:stmt.run(...args).changes}
@@ -86,6 +92,7 @@ async function make(email,records){
  const verification={email,code:'123456'}
  return {create:{id,secret,action:'create',backup:kit.backup,data,verification},send:{action:'sendCode',id,verification:{email}},login:{action:'login',id,secret},cipher,kit}
 }
+if(postgresTest)assert.equal((await call({action:'check'})).status,'connected')
 const a=await make('first@example.invalid',state),b=await make('second@example.invalid',{...state,items:[]})
 await call(a.send,503)
 config.REGISTRATION_ENABLED='true'
