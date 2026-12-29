@@ -105,7 +105,15 @@ summary::-webkit-details-marker{display:none}
 summary:after{content:"+";font-weight:400}details[open] summary:after{content:"−"}
 details p{margin-top:12px;font-size:16px}
 .end{text-align:center;padding:110px 20px 190px;background:linear-gradient(#03120f 2%,#03120f55 70%),url(month.jpg) center/cover}
-footer{height:94px;font-size:15px}
+footer{min-height:94px;font-size:15px;gap:8px;flex-wrap:wrap;padding:20px 0}
+.footerLinks{display:flex;align-items:center;gap:28px}
+.footerLinks a{display:flex;align-items:center;gap:7px;min-height:44px}
+.footerLinks a:first-child{font-size:14px;color:#b8cec6}
+.footerLinks a:first-child:hover{color:var(--mint)}
+.footerLinks svg{width:16px;height:16px}
+@media(max-width:360px){.footerLinks a,.footerLinks a:first-child{font-size:13px}}
+.faq details a{color:#08674f;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px){.footerLinks{width:100%;justify-content:space-between;gap:8px;flex-wrap:wrap}}
 
 .opening .chart,.opening .chart+.between{display:none}
 #home:not(.opening) .chart,#home:not(.opening) .chart+.between,#insights:not([hidden]),#budgets:not([hidden]),#goal:not([hidden]){animation:enter .32s ease-out}
@@ -232,7 +240,7 @@ footer{height:94px;font-size:15px}
 <div class="guide"><div class="tabs" role="group" aria-label="Choose your device"><button>Android</button><button>iPhone / iPad</button><button>Desktop</button></div>
 <ol aria-live="polite" id="steps"></ol></div></div></section>
 <section class="block" id="faq"><div class="faq wrap"><h2>Good to know.</h2><div>
-<details><summary>Is it really free?</summary><p>Yes. There’s no trial period, subscription or payment card required. I’m a student and I build and maintain Broke Student in my spare time. Storing guest records in your browser helps keep my hosting costs low.</p><p>I’d like to offer optional donations in the future to help cover running costs.</p></details>
+<details><summary>Is it really free?</summary><p>Yes. There’s no trial period, subscription or payment card required. I’m a student and I build and maintain Broke Student in my spare time. Storing guest records in your browser helps keep my hosting costs low.</p><p>If you’d like to help with running costs, you can <a href="https://buymeacoffee.com/unyet" target="_blank" rel="noopener noreferrer">support me on Buy Me a Coffee ↗</a>. It’s completely optional.</p></details>
 <details><summary>Do I need to connect my bank?</summary><p>No. You record your own spending without sharing bank passwords or card details. Broke Student can’t move money or make payments. You can start with made-up numbers to see how it works.</p></details>
 <details><summary>Where does my data go?</summary><p><b>As a guest</b>, your records stay in this browser on this device. Anyone using the same browser profile can see them. Clearing site data can erase them. Use <b>Export CSV</b> to keep a copy of your transactions.</p><p><b>With an account</b>, your records also go to the server for sync. I don’t sell your financial data.</p></details>
 <details><summary>Can I sync my phone and computer?</summary><p>If you already have an account, sign in with the same account on both devices. Wait for <b>Saved to account</b> before switching, then refresh the other device while online. New accounts currently require a setup link.</p><p>Guest records don’t sync. A home screen installation may use separate storage, so choose where to keep your records before you start.</p></details>
@@ -244,7 +252,10 @@ footer{height:94px;font-size:15px}
 <a class="btn" href="/?guest=1">Start tracking <svg><use href="#arrow"/></svg></a>
 <p style="font-size:14px">Free to use. Guest records stay in this browser.</p></section>
 </main>
-<footer class="wrap"><a href="#top" class="logo"><img src="/icon192.png" alt="">Broke Student</a><a href="/?open=1">Open tracker ↗</a></footer><script>
+<footer class="wrap"><a href="#top" class="logo"><img src="/icon192.png" alt="">Broke Student</a><div class="footerLinks">
+ <a href="https://buymeacoffee.com/unyet" target="_blank" rel="noopener noreferrer" title="Support Broke Student on Buy Me a Coffee"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 5.6a5.4 5.4 0 0 0-7.6 0l-.9.9-.9-.9a5.4 5.4 0 1 0-7.6 7.6L12 21l8.5-7.8a5.4 5.4 0 0 0 0-7.6Z"/></svg>Support Broke Student</a>
+ <a href="/?open=1">Open tracker ↗</a>
+</div></footer><script>
 const nativeButton=document.getElementById('native')
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/offline-sw.js',{updateViaCache:'none'}).catch(()=>{})
 addEventListener('beforeinstallprompt',event=>{

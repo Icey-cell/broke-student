@@ -475,9 +475,13 @@ nav #nextMonth:disabled,#panel button[aria-label="Next month"]:disabled{color:va
  #activityCompare svg:last-child{width:17px;height:17px;margin-left:auto;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 }
 aside svg,#preferences svg{flex-shrink:0}
-#settingsLink{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+#settingsLink{display:flex;align-items:center;gap:2px;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
 #settingsLink button,#accounts button{width:100%;min-height:44px;overflow-wrap:anywhere}
-#settingsLink svg:last-child,#preferences button svg:last-child:not(:first-child){margin-left:auto;width:16px;color:var(--muted)}
+#settingsLink a{flex:0 0 44px;height:44px;display:grid;place-items:center;border-radius:14px;color:var(--muted)}
+#settingsLink a:hover,#settingsLink a:focus-visible{color:var(--accent);background:var(--line)}
+#settingsLink a:focus-visible,#preferences a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:1180px){#settingsLink button svg:last-child{display:none}}
+#settingsLink button svg:last-child,#preferences a svg:last-child,#preferences button svg:last-child:not(:first-child){margin-left:auto;width:16px;color:var(--muted)}
 #accounts button{font-weight:450}
 #accounts button svg{color:var(--muted)}
 #accounts button[aria-pressed=true] svg{color:var(--accent)}
@@ -493,9 +497,10 @@ aside svg,#preferences svg{flex-shrink:0}
 #preferences .menuTitle{margin-top:9px;padding:0 6px}
 #profileName{font-weight:500;overflow-wrap:anywhere}
 .menuGroup{border-radius:17px;overflow:hidden;background:var(--bg);padding:0 15px}
-#preferences .menuGroup :is(button,label){display:flex;align-items:center;width:100%;margin:0;padding:0;gap:12px;color:var(--ink);font:inherit;font-size:15px;font-weight:500;min-height:50px;background:none;border:0;border-radius:0;text-align:left;justify-content:flex-start}
-#preferences .menuGroup :is(button,label)+:is(button,label){border-top:1px solid var(--line)}
-#preferences .menuGroup button:hover,#settingsDialog h2 button:hover,#newWallet:hover{color:var(--ink);opacity:.75}
+#preferences .menuGroup :is(button,label,a){display:flex;align-items:center;width:100%;margin:0;padding:0;gap:12px;color:var(--ink);font:inherit;font-size:15px;font-weight:500;min-height:50px;background:none;border:0;border-radius:0;text-align:left;justify-content:flex-start}
+#preferences .menuGroup :is(button,label,a)+:is(button,label,a){border-top:1px solid var(--line)}
+#preferences .menuGroup a{text-decoration:none}
+#preferences .menuGroup a:hover,#preferences .menuGroup button:hover,#settingsDialog h2 button:hover,#newWallet:hover{color:var(--ink);opacity:.75}
 #preferences .menuGroup svg{color:var(--muted)}
 #preferences .menuGroup select{margin:0 0 0 auto;padding:6px 0 6px 6px;background:none;border:none;text-align:right;text-align-last:right;font-size:15px;color:var(--muted)}
 #preferences select option{background:var(--card);color:var(--ink)}
@@ -1478,6 +1483,8 @@ const net=a=>a.reduce((s,x)=>s+(x.inc?1:-1)*x.amount,0)
 function menuIcon(key){
  const paths={
   plus:'M5 12h14M12 5v14',
+  heart:'M20.5 5.6a5.4 5.4 0 0 0-7.6 0l-.9.9-.9-.9a5.4 5.4 0 1 0-7.6 7.6L12 21l8.5-7.8a5.4 5.4 0 0 0 0-7.6Z',
+  external:'M6 18 18 6M6 6h12v12',
   gear:'M10 3h4l.7 2.3 1.8 1 2.4-.5 2 3.4-1.7 1.8v2l1.7 1.8-2 3.4-2.4-.5-1.8 1L14 21h-4l-.7-2.3-1.8-1-2.4.5-2-3.4L4.8 13v-2L3.1 9.2l2-3.4 2.4.5 1.8-1zM15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 1 1 6.6 0',
   chevron:'M9 6l6 6-6 6',
   grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
@@ -1494,12 +1501,15 @@ function menuIcon(key){
 }
 function setupMenu(side){
  const chevron=menuIcon('chevron')
+ const supportLink='href="https://buymeacoffee.com/unyet" target="_blank" rel="noopener noreferrer" aria-label="Support Broke Student on Buy Me a Coffee (opens in a new tab)" title="Support Broke Student on Buy Me a Coffee"'
  side.insertAdjacentHTML('beforeend',`
   <div id="walletMenu">
    <div class="menuTitle">Wallets<button onclick="addWallet()" id="newWallet" aria-label="Add wallet" title="Add wallet">${menuIcon('plus')}<span>Add wallet</span></button></div>
    <div id="accounts"></div>
   </div>
-  <div id="settingsLink"><button aria-haspopup="dialog" onclick="$('settingsDialog').showModal()">${menuIcon('gear')}Settings${chevron}</button></div>`)
+  <div id="settingsLink"><button aria-haspopup="dialog" onclick="$('settingsDialog').showModal()">${menuIcon('gear')}Settings${chevron}</button>
+   <a ${supportLink}>${menuIcon('heart')}</a>
+  </div>`)
  document.body.prepend(side)
  document.body.insertAdjacentHTML('beforeend',`<dialog id="settingsDialog" aria-label="Settings">
   <h2>Settings<button aria-label="Close" onclick="$('settingsDialog').close()">${menuIcon('close')}</button></h2>
@@ -1519,6 +1529,7 @@ function setupMenu(side){
    <div class="menuGroup">
     <button id="install" onclick="installApp()">${menuIcon('install')}Install app${chevron}</button>
     <button onclick="downloadData()">${menuIcon('export')}Export CSV</button>
+    <a ${supportLink}>${menuIcon('heart')}Support Broke Student${menuIcon('external')}</a>
    </div>
   </div>
  </dialog>`)
