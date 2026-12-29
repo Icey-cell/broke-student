@@ -5,6 +5,7 @@ import {mkdir,writeFile,readFile} from 'node:fs/promises'
 const registrationOpen=process.env.SCOPED_VAULTS==='true'&&process.env.REGISTRATION_ENABLED==='true'&&
  !!process.env.DATABASE_URL
 await mkdir('public',{recursive:true})
+await import('./legal.mjs')
 // Limit script elements to the compiled scripts and the integrity-checked OCR library.
 // Existing event attributes still use the site's separate script-src policy.
 function protectScripts(html){

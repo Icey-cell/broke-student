@@ -58,13 +58,13 @@ export default async function handler(req,res){
    const {id,action,secret}=payload
    const signingUp=action==='create'
    if(signingUp&&!registrationUsername(payload))return res.status(400).json({})
-   if(action!=='check'&&(!['create','login','recover','reset','rotate','enroll','save'].includes(action)||
+   if(action!=='check'&&(!['delete','create','login','recover','reset','rotate','enroll','save'].includes(action)||
      ![id,secret].every(s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s))))return res.status(400).json({})
    sql??=connect(process.env.DATABASE_URL)
    // Use the existing deployment's account path until the private database migration
    // is explicitly enabled. No DDL or public registration in this mode.
    if(process.env.SCOPED_VAULTS!=='true'){
-     if(signingUp)return res.status(503).json({})
+     if(signingUp||action==='delete')return res.status(503).json({})
      if(action==='check'){
        await sql`SELECT id,proof,data,revision FROM broke_student.vaults LIMIT 0`
        return res.status(200).json({status:'connected'})
@@ -94,6 +94,12 @@ export default async function handler(req,res){
    delete payload.username
    const result=await scoped(async tx=>{
      await tx`SELECT set_config('broke_student.vault_id',${id},true)`
+     if(action==='delete'){
+       if(payload.confirmation!=='DELETE'||!Number.isSafeInteger(payload.rev)||payload.rev<1||payload.rev>2147483647)return Response.json({},{status:400})
+       const verifier=Array.from(createHash('sha256').update(secret).digest()).join('.')
+       const [row]=await tx`SELECT broke_student.delete_own_account(${id},${verifier},${payload.rev}) AS deleted`
+       return row.deleted?Response.json({deleted:true}):Response.json({},{status:409})
+     }
      const DB=await database((q,v=[])=>tx.unsafe(q,v))
      return app.fetch(new Request(origin+'/vault',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(payload)}),{DB,verifiedId:signingUp?id:undefined})
    })

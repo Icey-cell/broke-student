@@ -7,7 +7,16 @@ const sql=file=>readFileSync('sql/'+file+'.sql','utf8')
 const schema=sql('001-private-accounts')
 await pg.exec('create role anon; create role authenticated;')
 await pg.exec(schema)
+await pg.exec(sql('002-delete-account'))
 await pg.exec(sql('test-isolation'))
+await pg.exec(`begin;
+ insert into broke_student.vaults(id,proof,data) values ('only-a','dummy','dummy');
+ set local role bs_runtime;
+ do $$ begin
+ if broke_student.delete_own_account('only-a','dummy',1) then raise exception 'Missing scope'; end if;
+ perform set_config('broke_student.vault_id','only-b',true);
+ if broke_student.delete_own_account('only-a','dummy',1) then raise exception 'Wrong scope'; end if;
+ end $$; rollback;`)
 assert.equal((await pg.query('select count(*)::int n from broke_student.vaults')).rows[0].n,0)
 for(const name of ['anon','authenticated']){
  await pg.exec('set role '+name)

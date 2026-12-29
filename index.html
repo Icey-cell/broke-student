@@ -632,6 +632,10 @@ aside svg,#preferences svg{flex-shrink:0}
 #saveWarning button{padding:8px 12px 0 0;color:var(--green);font-weight:600;display:inline-block;width:auto}
 #profileName{max-width:65%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 
+#panel #confirmRemoval{background:#ab2937;color:white}
+#panel #cancelRemoval{display:block;width:100%;text-align:center;padding:12px;color:var(--ink)}
+#gate #signupLegal{font-size:13px;line-height:1.45;color:var(--muted);text-align:center;margin:12px 0}
+#gate #signupLegal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 #fileStatus{font-size:14px}
 </style>
 <dialog id=gate aria-label="Broke Student account">
@@ -643,6 +647,7 @@ aside svg,#preferences svg{flex-shrink:0}
 <div class=passBox><input type=password id=pass autocomplete=current-password required minlength=12 maxlength=200>
 <button type=button id=revealPass aria-label="Show password" aria-pressed=false><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></button></div>
 <p id=notice></p><p id=problem role=alert></p>
+<p id=signupLegal hidden>By creating an account, you agree to the <a href="/terms.html" target="_blank" rel="noopener">terms of use</a>. Read the <a href="/privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>
 <button class=primary id=submitLogin>Log in</button>
 </form>
 <button class=text id=mode>Create account</button>
@@ -1506,6 +1511,8 @@ function menuIcon(key){
  const paths={
   plus:'M5 12h14M12 5v14',
   heart:'M20.5 5.6a5.4 5.4 0 0 0-7.6 0l-.9.9-.9-.9a5.4 5.4 0 1 0-7.6 7.6L12 21l8.5-7.8a5.4 5.4 0 0 0 0-7.6Z',
+  page:'M5 3h9l5 5v13H5ZM14 3v5h5M9 12h6M9 16h4',
+  trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
   globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z',
   external:'M6 18 18 6M6 6h12v12',
   gear:'M10 3h4l.7 2.3 1.8 1 2.4-.5 2 3.4-1.7 1.8v2l1.7 1.8-2 3.4-2.4-.5-1.8 1L14 21h-4l-.7-2.3-1.8-1-2.4.5-2-3.4L4.8 13v-2L3.1 9.2l2-3.4 2.4.5 1.8-1zM15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 1 1 6.6 0',
@@ -1557,8 +1564,15 @@ function setupMenu(side){
     <a href="/welcome.html" target="_blank" rel="noopener noreferrer" aria-label="Welcome page (opens in a new tab)">${menuIcon('globe')}Welcome page${menuIcon('external')}</a>
     <a ${supportLink}>${menuIcon('heart')}Support Broke Student${menuIcon('external')}</a>
    </div>
+   <div class="menuTitle">Privacy &amp; terms</div>
+   <div class="menuGroup">
+    <a href="/privacy.html" target="_blank" rel="noopener noreferrer">${menuIcon('lock')}Privacy policy${menuIcon('external')}</a>
+    <a href="/terms.html" target="_blank" rel="noopener noreferrer">${menuIcon('page')}Terms of use${menuIcon('external')}</a>
+    <button id="removeProfile">${menuIcon('trash')}<span>Clear guest records</span>${chevron}</button>
+   </div>
   </div>
  </dialog>`)
+ $('removeProfile').onclick=removeProfileDialog
  $('currencySlot').append(currency)
  $('motionSlot').append(motionMode)
  function placeSettings(){
@@ -2852,6 +2866,56 @@ function guestSave(){
  statusLine()
  return !guestError
 }
+function removeProfileDialog(){
+ $('settingsDialog').close()
+ const a=account
+ const label=a?'Delete account':'Clear guest records'
+ const details=a?'This permanently deletes <b>'+esc(a.name)+'</b>, its recovery key and all synced records. Guest records, downloads and copies on other devices stay separate.':'This permanently removes all guest transactions, wallets, budgets and goals in this browser. Your synced accounts and downloaded files stay separate.'
+ displayPanel(label,`<form id=removeForm class=accessForm>
+  <p class=formHelp>${details} You cannot undo this. Use Download backup in Settings first if you want a copy.</p>
+  ${a?'<label>Current password<input id=removePass type=password required autocomplete=current-password maxlength=200></label>':''}
+  <label>Type DELETE to confirm<input id=removeWord required autocomplete=off autocapitalize=characters spellcheck=false></label>
+  <p class=secureStatus id=removeStatus role=alert></p>
+  <button class=primary id=confirmRemoval>${label} permanently</button>
+  <button type=button id=cancelRemoval>Cancel</button></form>`)
+ $('cancelRemoval').onclick=()=>panel.close()
+ $('removeForm').onsubmit=async e=>{
+  e.preventDefault()
+  const status=$('removeStatus')
+  if($('removeWord').value!=='DELETE'){status.textContent='Type DELETE in capital letters to confirm.';return}
+  if(a!==account||pending||failed||dirty||uploading||writing||conflict||guestError){status.textContent='Finish saving or back up your changes first.';return}
+  if(!a){
+   if(localStorage.getItem(key)!==guestBaseline){status.textContent='Guest records changed in another tab. Reload first.';return}
+   localStorage.removeItem(key)
+   guestBaseline=null
+   location.reload()
+   return
+  }
+  if(!navigator.onLine){status.textContent='Connect to the internet to delete your account.';return}
+  pending=true;panel.inert=true;panel.oncancel=ev=>ev.preventDefault()
+  status.textContent='Checking account…'
+  let removed=false
+  try{
+   const verified=await derive(a.name,$('removePass').value)
+   $('removePass').value=''
+   if(verified.secret!==a.secret)throw Error('Check your current password.')
+   if(cached(a)?.queued||cached(a)?.version!==localVersion)throw Error('Records changed on this device. Reload and check your changes first.')
+   const r=await fetch('/vault',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(15000),
+    body:JSON.stringify({action:'delete',id:a.id,secret:verified.secret,rev:a.rev,confirmation:'DELETE'})})
+   if(r.status===409)throw Error('Your login or records changed. Log in again and review them first.')
+   if(r.status===429)throw Error('Too many attempts. Please wait five minutes.')
+   if(!r.ok||!(await r.json()).deleted)throw Error('Deletion could not be confirmed. Check your account before trying again.')
+   removed=true
+   localStorage.removeItem(cacheKey(a))
+   await forgetSession()
+  }catch(err){status.textContent=err.message}
+  finally{pending=false;panel.inert=false;panel.oncancel=null}
+  if(removed){
+   alert('Account deleted. Remove any separate copies from your other devices.')
+   location.replace('/?open=1')
+  }
+ }
+}
 function backupDialog(restore){
  $('settingsDialog').close()
  if(restore&&account&&(dirty||writing||failed||uploading||conflict||pending||!navigator.onLine))return alert('Finish syncing online before restoring an account backup.')
@@ -2995,7 +3059,7 @@ resolveSync.onclick=()=>{
 async function openRecords(a,remote){
  const local=cached(a)
  localVersion=local?.version
- const useLocal=local?.queued||!remote||local?.rev>remote.revision
+ const useLocal=local?.queued||!remote
  const source=useLocal?local:remote
  if(!source)throw Error('Open your account online once to enable offline access.')
  let records
@@ -3010,7 +3074,7 @@ async function openRecords(a,remote){
  a.rev=source.rev??source.revision
  a.hasRecovery=source.hasRecovery
  dirty=!!source.queued
- if(!useLocal&&local?.rev!==remote.revision)checkpoint(a,remote.data,false)
+ if(!useLocal&&(local?.rev!==remote.revision||local?.data!==remote.data))checkpoint(a,remote.data,false)
  return records
 }
 async function reconnect(){
@@ -3055,6 +3119,7 @@ function changeMode(){
  $('pass').placeholder=creating?'At least 12 characters':''
  $('identityLabel').textContent=creating?'Username':'Email or username'
  $('guest').hidden=creating
+ $('signupLegal').hidden=!creating
  $('forgot').hidden=creating
  $('heading').textContent=creating?'Create an account':'Welcome back'
  $('submitLogin').textContent=creating?'Create account':'Log in'
@@ -3068,6 +3133,7 @@ function enterApp(){
  recoveryButton.style.display=account?'flex':'none'
  recoveryButton.querySelector('span').textContent=account?.hasRecovery?'Recovery key':'Set up recovery key'
  resetButton.style.display=account?'flex':'none'
+ $('removeProfile').querySelector('span').textContent=account?'Delete account':'Clear guest records'
  $('profileName').textContent=account?account.name:'Guest'
  $('account').classList.toggle('logout',!!account)
  $('account').innerHTML=account?menuIcon('exit')+'Log out':menuIcon('profile')+'Log in or sign up'+menuIcon('chevron')
@@ -3085,7 +3151,15 @@ $('loginForm').onsubmit=async e=>{
  if(creating&&localStorage.getItem(key)&&confirm('Copy this browser’s guest records into your new account? The original stays visible in guest mode. Cancel starts an empty account.'))next=JSON.parse(localStorage.getItem(key))
  const initial=creating?await pack(a.cipher,JSON.stringify(next)):undefined
  const result=await vault(a,creating?'create':'login',initial,undefined,kit?.backup,creating?name:undefined)
- if(creating)Object.assign(result,{data:initial,hasRecovery:true})
+ if(creating){
+  Object.assign(result,{data:initial,hasRecovery:true})
+  // An old, deleted account can have the same username. Never import its offline queue.
+  if(cached(a)?.queued){
+   promptLogin()
+   showRecoveryKey(name,kit.code,'Account created. This browser has unsynced records from an earlier account. Save this key and use another browser to open the new account.')
+   return
+  }
+ }
  try{next=await openRecords(a,result)}catch(e){
   if(!creating)throw e
   promptLogin()

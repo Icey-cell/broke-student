@@ -52,10 +52,11 @@ pool.unsafe=(sql,args)=>{const s=db.prepare(sql.replaceAll('broke_student.','').
 pool.begin=async fn=>{
  let scope=null
  let restricted=false
- async function tx(parts,id){
+ async function tx(parts,id,proof,rev){
   if(parts[0]==='SET LOCAL ROLE bs_runtime'){restricted=true;return}
   assert(restricted)
   if(parts[0].includes('broke_student.attempts'))return [{attempts:1}]
+  if(parts[0].includes('delete_own_account'))return [{deleted:scope===id&&db.prepare('delete from vaults where id=? and proof=? and revision=?').run(id,proof,rev).changes===1}]
   assert.match(parts[0],/set_config/);scope=id
  }
  tx.unsafe=(sql,args)=>{
@@ -127,7 +128,22 @@ assert.deepEqual(await unpack(next.cipher,newRecords.data),state)
 assert.deepEqual(await unpack(next.cipher,(await call({...a.login,secret:next.secret})).data),state)
 assert.deepEqual((await unpack(b.cipher,(await call(b.login)).data)).items,[])
 console.log('PASS old key and password retired, new credentials usable, unrelated account unchanged')
+const disposable=await make('delete_me',state)
+await call(disposable.create)
+const removal={...disposable.login,rev:1,action:'delete',confirmation:'DELETE'}
+await call(removal,403,'https://untrusted.invalid')
+await call({...removal,confirmation:''},400)
+await call({...removal,secret:b.login.secret},409)
+await call({...removal,id:b.login.id},409)
+await call({...removal,rev:2},409)
+await call(disposable.login)
+assert.equal((await call(removal)).deleted,true)
+await call(disposable.login,401)
+await call(removal,409)
+await call(b.login)
+console.log('PASS confirmed deletion, wrong password, stale revision, other user and repeat requests')
 delete config.SCOPED_VAULTS
+await call(removal,503)
 await call(a.create,503)
 assert.equal((await call({action:'check'})).status,'connected')
 assert.deepEqual(await unpack(old.cipher,(await call(old.login)).data),state)
