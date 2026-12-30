@@ -9,11 +9,27 @@ await import('./legal.mjs')
 // Limit script elements to the compiled scripts and the integrity-checked OCR library.
 // Existing event attributes still use the site's separate script-src policy.
 function protectScripts(html){
+ // Only collect page views on the public domain. Never forward query strings or fragments.
+ if(process.env.VERCEL_ENV==='production'){
+  const analytics=`<script>
+;(()=>{
+ if(location.origin!=='https://brokestudent.app'||window.redirectingToWelcome||!navigator.onLine)return
+ const page=location.pathname==='/welcome.html'?'/welcome.html':'/'
+ window.va=function(){(window.vaq=window.vaq||[]).push(arguments)}
+ window.va('beforeSend',event=>event.type==='pageview'?{...event,url:location.origin+page}:null)
+ const script=document.createElement('script')
+ script.src='/_vercel/insights/script.js'
+ script.async=true
+ document.head.appendChild(script)
+})()
+</script>`
+  html=html.includes('</body>')?html.replace('</body>',analytics+'</body>'):html+analytics
+ }
  const hashes=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g),m=>
   createHash('sha256').update(m[1].replace(/\r\n?/g,'\n')).digest('base64'))
  const reader=html.match(/readerAsset\('tesseract\.js@[^']+\/tesseract\.min\.js','([0-9a-f]{64})'/)
  if(reader)hashes.push(Buffer.from(reader[1],'hex').toString('base64'))
- const policy="script-src-elem "+hashes.map(hash=>"'sha256-"+hash+"'").join(' ')
+ const policy="script-src-elem https://brokestudent.app/_vercel/insights/script.js "+hashes.map(hash=>"'sha256-"+hash+"'").join(' ')
  return html.replace(/<meta charset=["']?utf-8["']?>/i,tag=>tag+'<meta http-equiv="Content-Security-Policy" content="'+policy+'">')
 }
 let welcome=await readFile('welcome.html','utf8')
@@ -31,7 +47,7 @@ for(const file of ['index.html','offline-sw.js','manifest.webmanifest','icon180.
    const source=await readFile('index.html','utf8')
    if(source!==await r.text())throw Error('Dashboard source and server bundle differ')
    let html=source
-    .replace("async function resume(){","async function resume(){const entry=new URLSearchParams(location.search);if(!localStorage.getItem(modeKey)&&!localStorage.getItem(key)){if(entry.get('guest')==='1'){history.replaceState(null,'',location.pathname);return guestAccess()}if(!location.hash&&!location.search&&navigator.onLine&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){location.replace('/welcome.html');return}}")
+    .replace("async function resume(){","async function resume(){const entry=new URLSearchParams(location.search);if(!localStorage.getItem(modeKey)&&!localStorage.getItem(key)){if(entry.get('guest')==='1'){history.replaceState(null,'',location.pathname);return guestAccess()}if(!location.hash&&!location.search&&navigator.onLine&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){window.redirectingToWelcome=true;location.replace('/welcome.html');return}}")
    if(!registrationOpen&&process.env.VERCEL_ENV!=='preview'){
      html=html.replace('<button class=text id=mode>', '<button class=text id=mode hidden disabled style="display:none">')
        .replace("Log in or sign up","Log in")

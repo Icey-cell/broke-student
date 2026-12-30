@@ -18,7 +18,7 @@
         },
         {
           "key": "content-security-policy",
-          "value": "default-src 'none'; worker-src 'self' blob:; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' data: blob: https://cdn.jsdelivr.net/npm/; manifest-src 'self'; font-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+          "value": "default-src 'none'; worker-src 'self' blob:; script-src https://brokestudent.app/_vercel/insights/script.js 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' data: blob: https://cdn.jsdelivr.net/npm/; manifest-src 'self'; font-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
         },
         {
           "key": "referrer-policy",
