@@ -1,3 +1,4 @@
+import {analyticsConfig, withUsage} from './analytics.mjs'
 import {createHash} from 'node:crypto'
 import app from './dist/server/index.js'
 import {mkdir,writeFile,readFile} from 'node:fs/promises'
@@ -8,7 +9,8 @@ await mkdir('public',{recursive:true})
 await import('./legal.mjs')
 // Limit script elements to the compiled scripts and the integrity-checked OCR library.
 // Existing event attributes still use the site's separate script-src policy.
-function protectScripts(html){
+function protectScripts(html,welcomePage=false){
+ if(analyticsConfig(process.env))html=withUsage(html,welcomePage)
  // Only collect page views on the public domain. Never forward query strings or fragments.
  if(process.env.VERCEL_ENV==='production'){
   const analytics=`<script>
@@ -34,7 +36,7 @@ function protectScripts(html){
 }
 let welcome=await readFile('welcome.html','utf8')
 if(!registrationOpen)welcome=welcome.replace(/When registration is open,[^<]*<b>Log in or sign up<\/b>[^<]*records\./,'New accounts are currently closed. As a guest, you can move your records using Download backup and Restore backup in Settings.')
-await writeFile('public/welcome.html',protectScripts(welcome))
+await writeFile('public/welcome.html',protectScripts(welcome,true))
 for(const name of ['bricolage-grotesque','dm-sans']){
  const {data,license}=JSON.parse(await readFile(name+'.font.json','utf8'))
  await writeFile('public/'+name+'.woff2',Buffer.from(data,'base64'))
